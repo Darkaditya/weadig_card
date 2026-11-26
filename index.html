@@ -92,11 +92,23 @@ figcaption span{color:var(--mut)}
 @media (max-width:760px){.hw{grid-template-columns:1fr}.fan{height:330px}.fan .tw{width:160px}#mb{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.c,.dr{transition:none}}
 .adm{max-width:1100px;margin:30px auto;padding:0 20px}.adm input,.adm button{font:inherit;padding:8px 14px;border-radius:99px;border:1px solid var(--ln);background:transparent;color:var(--ink)}.adm button{cursor:pointer;background:var(--bt);color:var(--bt2)}.adm table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}.adm td,.adm th{padding:8px;border-bottom:1px solid var(--ln);text-align:left}.adm td input{width:90px;border-radius:8px}.msg{margin:12px 0;color:var(--mut)}
+.nav{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;max-width:1200px;margin:-26px auto 22px}
+.nav button,.tabs button{font:inherit;font-size:13px;padding:8px 18px;border-radius:99px;border:1px solid #d4af37;background:transparent;color:#fff3d6;cursor:pointer}
+.nav .g{background:linear-gradient(135deg,#f3d77a,#c79a1e);color:#3a0612;border:0;font-weight:600}
+.ov{position:fixed;inset:0;z-index:30;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.box{background:var(--pg);color:var(--ink);border-radius:16px;padding:24px;width:min(400px,100%);border:1px solid var(--ln)}
+.box input{width:100%;margin:6px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--ln);background:transparent;color:var(--ink);font:inherit}
+.box a{color:var(--bt)}
+.pb{width:100%;margin-top:8px;padding:11px;border-radius:99px;border:0;background:var(--bt);color:var(--bt2);font:inherit;font-weight:600;cursor:pointer}
+.tk{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#3a0612;color:#fff3d6;padding:12px 20px;border-radius:99px;z-index:40;font-size:14px;max-width:90vw;text-align:center}
+.tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}.tabs button{color:var(--ink);border-color:var(--ln)}.tabs button[aria-pressed=true]{background:var(--bt);color:var(--bt2)}
+.card2{border:1px solid var(--ln);border-radius:14px;padding:14px;margin:10px 0;line-height:1.9}
+.adm a{color:var(--bt)}.adm a.wa{color:#1a9a45;font-weight:600}
 
 </style></head><body>
 
 
-<section class="hero"><div class="hw"><div>
+<section class="hero"><div class="nav" id="nav"></div><div class="hw"><div>
 <h1>Aapki shaadi, ek shahi invitation</h1>
 <p>100 alag design, har ek me apna mahal-jaisa background, ornament, font aur 3D depth. Pehle dekhein, rang badal kar test karein, phir apna card chunein.</p>
 <a class="cta" href="#bar">Designs dekhein</a></div><div class="fan" id="fan"></div></div></section>
@@ -114,23 +126,11 @@ figcaption span{color:var(--mut)}
 <div id="m" role="dialog" aria-modal="true"><div id="mb"></div></div>
 
 
-<div id="adm" hidden><div class="adm"><p><a href="#">← Wapas designs par</a></p>
-<h1>Super Admin</h1>
-<div id="lg"><input id="em" type="email" placeholder="Email"> <input id="pw" type="password" placeholder="Password"> <button id="go">Login</button></div>
-<div id="pn" hidden>
-  <p class="msg" id="who"></p>
-  <button id="seed">100 designs Firestore me daalein (seed)</button>
-  <button id="out" style="background:transparent;color:var(--ink)">Logout</button>
-  <table><thead><tr><th>Code</th><th>Style</th><th>Rang</th><th>Price ₹</th><th>Premium</th><th>Active</th><th></th></tr></thead><tbody id="tb"></tbody></table>
-</div>
-<p class="msg" id="msg"></p>
-</div>
-</div>
-<p style="text-align:center;font-size:12px;padding:0 0 30px"><a href="#admin" style="color:var(--mut)">Admin</a></p>
+<div id="cd" hidden></div><div id="adm" hidden></div><div id="au" class="ov" hidden></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,getDocs,query,orderBy,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,getDocs,query,orderBy,where,writeBatch,arrayUnion,arrayRemove,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 // ===== 1. Firebase config =====
 
@@ -172,7 +172,7 @@ try{
 const fan=document.getElementById('fan');[0,27,54].forEach(i=>fan.append(wrap(ds[i])));
 const g=document.getElementById('g');let pf=-1,qs='',pm=false,so='0';
 function render(){g.innerHTML='';let l=ds.filter(d=>(pf<0||d.p===pf)&&(!pm||d.prem)&&(d.code+S[d.s][0]+PAL[d.p][0]).toLowerCase().includes(qs));if(so==='1')l.sort((a,b)=>a.price-b.price);if(so==='2')l.sort((a,b)=>b.price-a.price);document.getElementById('cnt').textContent=l.length+' designs';l.forEach(d=>{const f=document.createElement('figure'),w=wrap(d);w.onclick=()=>open(d);f.append(w);f.insertAdjacentHTML('beforeend',`<figcaption><div><b>${S[d.s][0]}</b><br><span>${PAL[d.p][0]} · ${d.code}</span></div><div>₹${d.price}${d.prem?'<span class="pr">Premium</span>':''}</div></figcaption>`);g.append(f)})}
-function open(d,p=d.p){const m=document.getElementById('m'),b=document.getElementById('mb');b.innerHTML='<div class="mc"><div class="dr d1">🪔</div><div class="dr d2">🪔</div></div><div></div>';const mc=b.firstChild;mc.prepend(wrap(d,p));b.lastChild.innerHTML=`<h2>${S[d.s][0]}</h2><em>${d.code} · ₹${d.price}${d.prem?' · Premium':''}</em><em>Rang chunein</em><div class="sw">${PAL.map((c,k)=>`<button aria-label="${c[0]}" aria-pressed="${k===p}" data-k="${k}" style="background:${c[2]}"></button>`).join('')}</div><button class="btn" id="dr">Darwaza kholein</button><button class="btn p" disabled style="opacity:.55">Login karke use karein</button><em style="margin-top:14px">SAMPLE demo. Asli invitation ke liye login aur Super Admin activation chahiye. Price Super Admin badal sakta hai.</em><button class="btn" id="x">Band karein</button>`;m.classList.add('on');b.querySelector('#x').onclick=close;b.querySelector('#dr').onclick=()=>mc.classList.toggle('open');b.querySelector('.sw').onclick=e=>{const k=e.target.dataset.k;if(k!==undefined)open(d,+k)};m.onclick=e=>{if(e.target===m)close()}}
+function open(d,p=d.p){const m=document.getElementById('m'),b=document.getElementById('mb');b.innerHTML='<div class="mc"><div class="dr d1">🪔</div><div class="dr d2">🪔</div></div><div></div>';const mc=b.firstChild;mc.prepend(wrap(d,p));b.lastChild.innerHTML=`<h2>${S[d.s][0]}</h2><em>${d.code} · ₹${d.price}${d.prem?' · Premium':''}</em><em>Rang chunein</em><div class="sw">${PAL.map((c,k)=>`<button aria-label="${c[0]}" aria-pressed="${k===p}" data-k="${k}" style="background:${c[2]}"></button>`).join('')}</div><button class="btn" id="dr">Darwaza kholein</button><button class="btn p" id="use">Is card ke liye request bhejein</button><em style="margin-top:14px">SAMPLE demo. Asli invitation ke liye login aur Super Admin activation chahiye. Price Super Admin badal sakta hai.</em><button class="btn" id="x">Band karein</button>`;m.classList.add('on');b.querySelector('#x').onclick=close;b.querySelector('#use').onclick=()=>useCard(d);b.querySelector('#dr').onclick=()=>mc.classList.toggle('open');b.querySelector('.sw').onclick=e=>{const k=e.target.dataset.k;if(k!==undefined)open(d,+k)};m.onclick=e=>{if(e.target===m)close()}}
 function close(){document.getElementById('m').classList.remove('on')}
 document.addEventListener('keydown',e=>e.key==='Escape'&&close());
 const bar=document.getElementById('bar');bar.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pm'){pm=!pm;b.setAttribute('aria-pressed',pm)}else{pf=+b.dataset.p;bar.querySelectorAll('button[data-p]').forEach(x=>x.setAttribute('aria-pressed',x===b))}render()};
@@ -180,38 +180,108 @@ document.getElementById('q').oninput=e=>{qs=e.target.value.toLowerCase();render(
 render();
 
 
-// ===== 4. Super Admin panel (#admin) =====
+// ===== 4. Register / Login / Dashboard / Super Admin =====
+const $=id=>document.getElementById(id);
+const did=d=>'d'+String(d.i).padStart(3,'0');
+const codeOf=id=>{const d=ds.find(x=>did(x)===id);return d?d.code:id};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=p=>{p=String(p||'').replace(/\D/g,'');return p.length===10?'91'+p:p};
+const fmt=t=>t&&t.toDate?t.toDate().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'-';
+const toast=t=>{const e=document.createElement('div');e.className='tk';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),4500)};
+const ct=(p,msg)=>`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${num(p)}?text=${encodeURIComponent(msg)}">WhatsApp</a> · <a href="tel:+${num(p)}">Call ${esc(p)}</a>`;
+let user=null,isAdmin=false,act=null,prof=null,ready=false,tab='rq';
 
-const $=id=>document.getElementById(id),say=t=>$('msg').textContent=t;
-$('go').onclick=()=>signInWithEmailAndPassword(auth,$('em').value,$('pw').value).catch(e=>say('Login fail: '+e.code));
-$('out').onclick=()=>signOut(auth);
-onAuthStateChanged(auth,async u=>{
-  $('lg').hidden=!!u;$('pn').hidden=true;if(!u)return;
-  try{const a=await getDoc(doc(db,'admins',u.uid));
-    if(!a.exists()){say('Ye account Super Admin nahi hai. UID: '+u.uid);return}
-    $('who').textContent='Login: '+u.email+' (UID '+u.uid+')';$('pn').hidden=false;say('');load()}
-  catch(e){say('Error: '+e.code)}
-});
-async function load(){
-  const s=await getDocs(query(collection(db,'designs'),orderBy('idx')));
-  $('tb').innerHTML='';
+function renderNav(){const n=$('nav');
+  n.innerHTML=user?`<button id="n1" class="g">Dashboard</button>${isAdmin?'<button id="n2">Super Admin</button>':''}<button id="n3">Logout</button>`:'<button id="n0" class="g">Login / Register</button>';
+  const on=(i,f)=>{const b=$(i);if(b)b.onclick=f};
+  on('n0',()=>openAuth('register'));on('n1',()=>location.hash='#dashboard');on('n2',()=>location.hash='#admin');on('n3',()=>signOut(auth).then(()=>location.hash=''))}
+
+function openAuth(mode){const o=$('au'),r=mode==='register';o.hidden=false;
+  o.innerHTML=`<div class="box"><h2 style="margin:0 0 10px">${r?'Naya account banayein':'Login'}</h2>${r?'<input id="a1" placeholder="Poora naam"><input id="a2" type="tel" placeholder="WhatsApp / Mobile (10 digit)"><input id="a3" placeholder="Sheher">':''}<input id="a4" type="email" placeholder="Email"><input id="a5" type="password" placeholder="Password (kam se kam 6 akshar)"><button class="pb" id="a6">${r?'Register karein':'Login'}</button><p style="font-size:13px;text-align:center">${r?'Pehle se account hai? <a href="#" id="a7">Login</a>':'<a href="#" id="a8">Password bhool gaye?</a> · <a href="#" id="a7">Naya account</a>'}</p><p style="text-align:center;margin:0;font-size:13px"><a href="#" id="a9">Band karein</a></p></div>`;
+  const v=i=>($(i)?.value||'').trim();
+  $('a9').onclick=e=>{e.preventDefault();o.hidden=true};
+  $('a7').onclick=e=>{e.preventDefault();openAuth(r?'login':'register')};
+  if($('a8'))$('a8').onclick=async e=>{e.preventDefault();if(!v('a4'))return toast('Pehle email likhein');try{await sendPasswordResetEmail(auth,v('a4'));toast('Password reset mail bhej di gayi')}catch(er){toast('Error: '+er.code)}};
+  $('a6').onclick=async()=>{try{
+    if(r){const ph=v('a2').replace(/\D/g,'');if(v('a1').length<2||ph.length!==10)return toast('Naam aur 10 digit mobile number sahi likhein');
+      const c=await createUserWithEmailAndPassword(auth,v('a4'),v('a5'));
+      prof={email:c.user.email,name:v('a1'),phone:ph,city:v('a3')};
+      await setDoc(doc(db,'users',c.user.uid),{...prof,createdAt:serverTimestamp(),lastActive:serverTimestamp()});
+      await sendEmailVerification(c.user);toast('Account ban gaya. Email me verification link aaya hai, use dabayein.')}
+    else await signInWithEmailAndPassword(auth,v('a4'),v('a5'));
+    o.hidden=true}catch(er){toast('Error: '+er.code)}}}
+
+async function useCard(d){
+  if(!user){openAuth('register');return toast('Pehle Register ya Login karein')}
+  if(!user.emailVerified)return toast('Pehle email verify karein (Dashboard me mail dobara bhej sakte hain)');
+  const id=did(d);if(act?.cards?.includes(id))return toast('Ye card aapko pehle se allowed hai');
+  if(!prof){const p=await getDoc(doc(db,'users',user.uid));prof=p.exists()?p.data():null}
+  try{await setDoc(doc(db,'requests',user.uid+'_'+id),{uid:user.uid,designId:id,code:d.code,price:d.price,name:prof?.name||'',phone:prof?.phone||'',status:'pending',createdAt:serverTimestamp()});
+    toast('Request bhej di. Super Admin aapko call ya WhatsApp karega.')}
+  catch(er){toast('Request pehle se bheji ja chuki hai (ya error: '+er.code+')')}}
+
+async function dashboard(){const v=$('cd');
+  if(!user){v.innerHTML='<div class="adm"><p><a href="#">← Designs</a></p><p class="msg">Pehle Login karein.</p><button id="dl">Login / Register</button></div>';$('dl').onclick=()=>openAuth('login');return}
+  let rq=[];try{rq=(await getDocs(query(collection(db,'requests'),where('uid','==',user.uid)))).docs.map(x=>x.data())}catch(e){}
+  const cards=act?.cards||[];
+  v.innerHTML=`<div class="adm"><p><a href="#">← Designs dekhein</a></p><h1>Mera Dashboard</h1>
+  <div class="card2"><b>${esc(prof?.name)}</b><br>${esc(user.email)} ${user.emailVerified?'✅ verified':'⚠️ verify nahi hua <button id="rv">Mail dobara bhejein</button> <button id="rf">Maine verify kar liya</button>'}<br>Mobile: ${esc(prof?.phone)} · Sheher: ${esc(prof?.city)}</div>
+  <div class="card2"><b>Allowed cards:</b> ${cards.length?cards.map(codeOf).join(', '):'Abhi koi nahi. Design chunkar request bhejein.'}<br>Invitation send limit: ${act?.maxSends??0} (use hua: ${act?.used??0})${act?.blocked?'<br>⛔ Account block hai':''}</div>
+  <div class="card2"><b>Meri requests:</b>${rq.length?'<br>'+rq.map(r=>`${esc(r.code)} – ${r.status==='approved'?'✅ approve':r.status==='rejected'?'❌ reject':'⏳ pending'}`).join('<br>'):' koi nahi'}</div>
+  <p class="msg">Card use karne ke liye Super Admin se call/WhatsApp par baat karke UPI payment karein. Payment ke baad wo aapka card allow karenge.</p></div>`;
+  if($('rv'))$('rv').onclick=async()=>{try{await sendEmailVerification(user);toast('Mail bhej di')}catch(er){toast('Error: '+er.code)}};
+  if($('rf'))$('rf').onclick=async()=>{await user.reload();await user.getIdToken(true);dashboard()}}
+
+async function adminView(){const v=$('adm');
+  if(!user){v.innerHTML='<div class="adm"><p><a href="#">← Designs</a></p><p class="msg">Pehle Login karein.</p><button id="dl">Login</button></div>';$('dl').onclick=()=>openAuth('login');return}
+  if(!isAdmin){v.innerHTML='<div class="adm"><p><a href="#">← Designs</a></p><p class="msg">Ye account Super Admin nahi hai.</p></div>';return}
+  v.innerHTML=`<div class="adm"><p><a href="#">← Designs</a></p><h1>Super Admin</h1><div class="tabs">${[['rq','Requests'],['cu','Customers'],['de','Designs']].map(t=>`<button data-t="${t[0]}" aria-pressed="${t[0]===tab}">${t[1]}</button>`).join('')}</div><div id="av" style="overflow-x:auto">Load ho raha hai…</div></div>`;
+  v.querySelector('.tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;adminView()}};
+  try{await({rq:tabRq,cu:tabCu,de:tabDe}[tab])()}catch(e){$('av').textContent='Error: '+(e.code||e.message)}}
+
+async function tabRq(){
+  const s=await getDocs(query(collection(db,'requests'),orderBy('createdAt','desc')));
+  const el=$('av');el.innerHTML=s.size?'':'Koi request nahi.';
+  s.forEach(q=>{const r={id:q.id,...q.data()},c=document.createElement('div');c.className='card2';
+    c.innerHTML=`<b>${esc(r.name)}</b> · card <b>${esc(r.code)}</b> · ₹${r.price} · ${fmt(r.createdAt)} · <i>${r.status}</i><br>${ct(r.phone,`Namaste ${r.name}, Royal Wedding se. Aapne card ${r.code} (₹${r.price}) ke liye request bheji hai. UPI se payment karein, phir card activate ho jayega.`)}`
+      +(r.status==='pending'?`<br>Kitne invitation bhej sakta hai: <input type="number" min="1" value="50" style="width:80px"> <button data-a="y">Payment mila – Approve</button> <button data-a="n">Reject</button>`:'');
+    c.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;
+      try{const b=writeBatch(db);b.update(doc(db,'requests',r.id),{status:a==='y'?'approved':'rejected'});
+        if(a==='y')b.set(doc(db,'activations',r.uid),{cards:arrayUnion(r.designId),maxSends:Number(c.querySelector('input').value)||50,blocked:false,updatedAt:serverTimestamp()},{merge:true});
+        await b.commit();toast(a==='y'?'Card allow ho gaya':'Reject kiya');tabRq()}catch(er){toast('Error: '+er.code)}};
+    el.append(c)})}
+
+async function tabCu(){
+  const [u,a]=await Promise.all([getDocs(collection(db,'users')),getDocs(collection(db,'activations'))]);const am={};a.forEach(x=>am[x.id]=x.data());
+  const el=$('av');el.innerHTML='<table><thead><tr><th>Customer</th><th>Contact</th><th>Sheher</th><th>Joined / Last active</th><th>Allowed cards</th><th>Send limit (use hua)</th><th>Block</th><th></th></tr></thead><tbody></tbody></table>';
+  u.forEach(x=>{const d=x.data(),ac=am[x.id]||{},r=document.createElement('tr');
+    r.innerHTML=`<td><b>${esc(d.name)}</b><br>${esc(d.email)}</td><td>${ct(d.phone,`Namaste ${d.name}, Royal Wedding se baat kar raha hoon.`)}</td><td>${esc(d.city)}</td><td>${fmt(d.createdAt)}<br>${fmt(d.lastActive)}</td><td>${(ac.cards||[]).map(id=>`${codeOf(id)} <a href="#" data-r="${id}" title="Hatayein">✕</a>`).join('<br>')||'-'}</td><td><input type="number" min="0" value="${ac.maxSends??0}"> (${ac.used??0})</td><td><input type="checkbox" ${ac.blocked?'checked':''}></td><td><button>Save</button></td>`;
+    r.onclick=async e=>{const id=e.target.dataset.r;
+      try{if(id){e.preventDefault();await updateDoc(doc(db,'activations',x.id),{cards:arrayRemove(id)});toast('Card hata diya');tabCu()}
+        else if(e.target.tagName==='BUTTON'){const i=r.querySelectorAll('input');await setDoc(doc(db,'activations',x.id),{maxSends:Number(i[0].value)||0,blocked:i[1].checked,updatedAt:serverTimestamp()},{merge:true});toast('Save ho gaya')}}
+      catch(er){toast('Error: '+er.code)}};
+    el.querySelector('tbody').append(r)})}
+
+async function tabDe(){
+  const s=await getDocs(query(collection(db,'designs'),orderBy('idx')));const el=$('av');
+  el.innerHTML='<button id="sd">100 designs Firestore me daalein (seed – sirf ek baar)</button><table><thead><tr><th>Code</th><th>Style</th><th>Rang</th><th>Price ₹</th><th>Premium</th><th>Active</th><th></th></tr></thead><tbody></tbody></table>';
+  $('sd').onclick=async()=>{if(!confirm('100 designs likhne hain; purane price reset ho jayenge. Aage badhein?'))return;
+    try{const b=writeBatch(db);ds.forEach(d=>b.set(doc(db,'designs',did(d)),{idx:d.i,s:d.s,p:d.p,o:d.o,l:d.l,code:d.code,price:d.price,premium:d.prem,active:true,name:S[d.s][0]+' – '+PAL[d.p][0]}));await b.commit();toast('Seed ho gaya');tabDe()}catch(er){toast('Error: '+er.code)}};
   s.forEach(x=>{const d=x.data(),r=document.createElement('tr');
     r.innerHTML=`<td>${d.code}</td><td>${S[d.s][0]}</td><td>${PAL[d.p][0]}</td><td><input type="number" min="0" value="${d.price}"></td><td><input type="checkbox" ${d.premium?'checked':''}></td><td><input type="checkbox" ${d.active!==false?'checked':''}></td><td><button>Save</button></td>`;
-    r.querySelector('button').onclick=async()=>{const i=r.querySelectorAll('input');
-      try{await updateDoc(doc(db,'designs',x.id),{price:Number(i[0].value),premium:i[1].checked,active:i[2].checked});say(d.code+' save ho gaya')}catch(e){say('Error: '+e.code)}};
-    $('tb').append(r)});
-  if(!s.size)say('Abhi designs nahi hain. Upar seed button dabayein.');
-}
-$('seed').onclick=async()=>{
-  if(!confirm('100 designs likhne hain (purane same ID overwrite honge, price reset ho sakta hai). Aage badhein?'))return;
-  try{const b=writeBatch(db);
-    ds.forEach(d=>b.set(doc(db,'designs','d'+String(d.i).padStart(3,'0')),{idx:d.i,s:d.s,p:d.p,o:d.o,l:d.l,code:d.code,price:d.price,premium:d.prem,active:true,name:S[d.s][0]+' – '+PAL[d.p][0]}));
-    await b.commit();say('100 designs save ho gaye');load()}catch(e){say('Error: '+e.code)}
-};
+    r.querySelector('button').onclick=async()=>{const i=r.querySelectorAll('input');try{await updateDoc(doc(db,'designs',x.id),{price:Number(i[0].value),premium:i[1].checked,active:i[2].checked});toast(d.code+' save ho gaya')}catch(er){toast('Error: '+er.code)}};
+    el.querySelector('tbody').append(r)})}
 
-
-const site=[...document.querySelectorAll('.hero,#bar,#g')],adm=document.getElementById('adm');
-function route(){const a=location.hash==='#admin';adm.hidden=!a;site.forEach(e=>e.hidden=a)}
+onAuthStateChanged(auth,async u=>{user=u;isAdmin=false;act=null;prof=null;
+  if(u){try{await u.reload();if(u.emailVerified)await u.getIdToken(true);
+    isAdmin=(await getDoc(doc(db,'admins',u.uid))).exists();
+    const [a,p]=await Promise.all([getDoc(doc(db,'activations',u.uid)),getDoc(doc(db,'users',u.uid))]);
+    act=a.exists()?a.data():null;prof=p.exists()?p.data():null;
+    updateDoc(doc(db,'users',u.uid),{lastActive:serverTimestamp()}).catch(()=>{})}catch(e){console.error(e)}}
+  ready=true;renderNav();route()});
+const site=[...document.querySelectorAll('.hero,#bar,#g')];
+function route(){const h=location.hash;site.forEach(e=>e.hidden=h==='#admin'||h==='#dashboard');$('adm').hidden=h!=='#admin';$('cd').hidden=h!=='#dashboard';
+  if(!ready)return;if(h==='#admin')adminView();if(h==='#dashboard')dashboard()}
 addEventListener('hashchange',route);route();
 
 </script></body></html>
