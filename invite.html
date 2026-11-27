@@ -2,10 +2,10 @@
 <html lang="hi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shaadi ka Nimantran</title>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Great+Vibes&family=Rozha+One&family=Yatra+One&family=Cormorant+Garamond:wght@600;700&family=Playfair+Display:wght@700&family=Pinyon+Script&family=Tillana:wght@700&family=Cinzel:wght@600&family=Tangerine:wght@700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Great+Vibes&family=Rozha+One&family=Yatra+One&family=Cormorant+Garamond:wght@600;700&family=Playfair+Display:wght@700&family=Pinyon+Script&family=Tillana:wght@700&family=Cinzel:wght@600&family=Tangerine:wght@700&family=Mukta:wght@500;700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{height:100%;margin:0}
-body{background:#111;color:#fff3d6;font-family:'Cormorant Garamond',serif;overflow:hidden}
+body{background:#111;color:#fff3d6;font-family:'Mukta','Cormorant Garamond',serif;overflow:hidden}
 #app{position:relative;height:100%;max-width:480px;margin:0 auto;overflow:hidden;container-type:inline-size;color:var(--t);--gl:color-mix(in srgb,var(--g) 30%,transparent);background:var(--a)}
 .bg{position:absolute;inset:0;z-index:0;background:var(--a)}
 .s0 .bg{background:radial-gradient(ellipse 60% 14% at 50% 100%,var(--g) 0 60%,transparent 62%),radial-gradient(ellipse at 50% 30%,var(--b),var(--a) 70%)}
@@ -36,12 +36,12 @@ body{background:#111;color:#fff3d6;font-family:'Cormorant Garamond',serif;overfl
 #ob{position:fixed;z-index:21;left:50%;top:50%;transform:translate(-50%,-50%);font:600 16px 'Poppins';padding:14px 28px;border-radius:99px;border:0;background:linear-gradient(135deg,#f3d77a,#c79a1e);color:#3a0612;cursor:pointer;box-shadow:0 0 30px #f3d77a99;animation:pl 1.6s infinite}
 @keyframes pl{50%{box-shadow:0 0 50px #f3d77a}}.open #ob{display:none}
 .bk{position:relative;z-index:2;height:100%;display:flex;transition:transform .6s ease}
-.pg{min-width:100%;height:100%;padding:24px 20px 80px;overflow:auto;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px}
+.pg{min-width:100%;height:100%;padding:24px 20px 80px;overflow:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}.pg>.fx{margin:auto 0}
 .fx{width:100%;border:var(--bd);border-color:var(--g);border-radius:18px;padding:24px 16px;background:#0004}
 small{font:15px 'Rozha One',serif;color:var(--g)}
 h1{font:400 clamp(38px,11cqi,60px)/1.05 var(--f),cursive;margin:6px 0;color:var(--g)}h1 i{display:block;font:italic 600 18px 'Cormorant Garamond';letter-spacing:.2em;color:var(--t)}
-h2{font:700 22px 'Cinzel Decorative';color:var(--g);margin:0 0 10px}
-p{font-size:20px;margin:6px 0;line-height:1.35}
+h2{font:400 24px 'Yatra One','Cinzel Decorative',serif;color:var(--g);margin:0 0 10px}
+p{font-weight:500;font-size:19px;margin:6px 0;line-height:1.35}
 .gs{background:var(--g);color:var(--a);display:inline-block;padding:4px 16px;border-radius:99px;font:600 14px 'Poppins'}
 img.ph{width:140px;height:140px;border-radius:50%;object-fit:cover;border:3px solid var(--g)}
 video{width:100%;border-radius:12px;margin-top:8px}
@@ -54,6 +54,12 @@ video{width:100%;border-radius:12px;margin-top:8px}
 .sp{position:fixed;top:calc(10px + env(safe-area-inset-top,0));right:12px;z-index:6;background:#0008;color:#fff;border:0;border-radius:99px;padding:6px 12px;font:12px 'Poppins';cursor:pointer}
 .sm2{position:fixed;top:calc(10px + env(safe-area-inset-top,0));left:12px;z-index:30;background:#c0392b;color:#fff;padding:4px 12px;border-radius:6px;font:600 12px 'Poppins';letter-spacing:.14em}
 .pr,.pr body{overflow:visible;height:auto}.pr #app{height:auto;overflow:visible}.pr .bk{display:block;height:auto;transform:none!important}.pr .pg{height:auto;min-height:100vh;page-break-after:always;overflow:visible}.pr .dr,.pr #ob,.pr .nv,.pr .pt,.pr .sp{display:none}
+.sh{font-size:17px;line-height:1.55;color:var(--g);font-weight:700;margin:6px 0}.jai{font-size:15px;margin:0;color:var(--g)}
+.fm h3{font:400 clamp(22px,7cqi,30px)/1.2 'Yatra One',serif;margin:8px 0 2px;color:var(--g)}.fm p{font-size:16px;margin:2px 0}.ad{opacity:.85}
+.sg{font:400 20px 'Yatra One',serif;color:var(--g);margin:6px 0}
+.bal{position:relative;border:2px solid var(--g);border-radius:50%/32%;padding:26px 22px 12px;margin-top:22px}.bal span{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--g);color:var(--a);padding:2px 16px;border-radius:99px;font:700 13px 'Mukta'}.bal p{font-size:16px;margin:4px 0}
+.sw,.dn,.ak{margin-top:12px}.sw{border:2px solid var(--g);border-radius:16px;padding:8px}.sw p,.dn p,.ak p{font-size:15px;margin:3px 0}.ak{text-align:right}.dn{text-align:left}
+.ev2{font-size:18px;font-weight:700;margin:4px 0}.dv2{height:2px;width:72%;margin:8px auto;background:linear-gradient(90deg,transparent,var(--g) 25%,var(--g) 75%,transparent)}
 @media (prefers-reduced-motion:reduce){.pt{display:none}.dr,.bk{transition:none}#ob{animation:none}}
 </style></head><body><div id="app"><div class="msg">Load ho raha hai…</div></div>
 <script type="module">
@@ -61,16 +67,16 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase
 import {getFirestore,doc,getDoc,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 const fb=initializeApp({apiKey:"AIzaSyDHRnMxrErxjo0R_yyn-7tZloyGSIl2oFM",authDomain:"royal-weading.firebaseapp.com",projectId:"royal-weading",storageBucket:"royal-weading.firebasestorage.app",messagingSenderId:"649727507850",appId:"1:649727507850:web:68e7aa136a3b8e051d1c73"}),db=getFirestore(fb);
-const PAL=[["#5c0a1e","#8a1530","#d4af37","#fff3d6"],["#064e3b","#0b7a5a","#e6c25a","#fff7e0"],["#0b1f4d","#16347a","#e0b84c","#fdf6e3"],["#a8325e","#d4688f","#fff0d0","#fff8f0"],["#0a0a0a","#2a2415","#d4af37","#f7e7b0"]];
+const PAL=[["#5c0a1e","#8a1530","#d4af37","#fff3d6"],["#064e3b","#0b7a5a","#e6c25a","#fff7e0"],["#0b1f4d","#16347a","#e0b84c","#fdf6e3"],["#a8325e","#d4688f","#fff0d0","#fff8f0"],["#0a0a0a","#2a2415","#d4af37","#f7e7b0"],["#a3156b","#d83a95","#e8c15a","#fff6e0"]];
 const S=[["Mahal Arch","'Cinzel Decorative'","3px double","200px 200px 0 0"],["Mandala","'Great Vibes'","1px solid","50%"],["Jaali","'Rozha One'","4px double","4px"],["Bindi Dots","'Playfair Display'","2px dotted","18px"],["Velvet Emboss","'Cinzel'","3px ridge","6px"],["Temple Stripes","'Yatra One'","2px solid","0"],["Surya Burst","'Tillana'","3px double","50% 50% 0 0"],["Chevron","'Cormorant Garamond'","2px dashed","0"],["Kamal Lotus","'Pinyon Script'","2px solid","60px 4px"],["Marble","'Cinzel Decorative'","3px double","4px"],["3D Layers","'Playfair Display'","2px solid","2px"],["Gold Foil","'Great Vibes'","3px groove","8px"],["Raat Taare","'Tangerine'","1px solid","40px"],["Shatranj","'Rozha One'","4px solid","0"],["Parchment","'Yatra One'","2px dashed","10px"],["Neon Royal","'Cinzel'","2px solid","12px"],["Heera","'Cormorant Garamond'","3px double","0"],["Daro Door","'Tillana'","2px solid","90px 90px 0 0"],["Medallion","'Pinyon Script'","1px solid","50%"],["Ribbon","'Great Vibes'","2px solid","0"]];
 const M=n=>{let s='<circle r="46"/><circle r="41" stroke-dasharray="1 3"/>';for(let k=0;k<n;k++){const a=360*k/n;s+=`<ellipse cy="-27" rx="6" ry="14" transform="rotate(${a})" fill="var(--gl)"/><ellipse cy="-14" rx="2.2" ry="6" transform="rotate(${a+180/n})"/>`}return s+'<circle r="6" fill="var(--g)"/>'};
 const O=[M(8),M(14),'<g transform="translate(0,30)">'+[-70,-45,-22,0,22,45,70].map(a=>`<ellipse cy="-24" rx="8" ry="24" transform="rotate(${a})" fill="var(--gl)"/>`).join('')+'</g><path d="M-32 34H32"/>','<path d="M-36 46V-8A36 36 0 0 1 36 -8V46M-28 46V-6A28 28 0 0 1 28 -6V46"/><path d="M-18 46V0A18 18 0 0 1 18 0V46" fill="var(--gl)"/><circle cy="-30" r="3" fill="var(--g)"/>','<path d="M-16 30Q-26 8 -12 -2H12Q26 8 16 30Z" fill="var(--gl)"/><path d="M-12 -2Q-20 -18 0 -22Q20 -18 12 -2M0 -22V-36M-20 -10Q-34 -18 -30 -30M20 -10Q34 -18 30 -30M-20 34H20"/><circle cy="-30" r="8" fill="var(--g)"/>',[0,1,2,3,4,5].map(k=>`<path transform="rotate(${60*k}) translate(0,-24)" d="M0 -16C14 -12 14 8 0 16C-10 8 -6 0 0 -4C4 -8 0 -12 -4 -9" fill="var(--gl)"/>`).join('')+'<circle r="6" fill="var(--g)"/>'];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\n/g,'<br>');
 const q=new URLSearchParams(location.search),app=document.getElementById('app'),demo=q.has('demo'),pr=q.has('print');
-let w,guest=null,dz={s:0,o:0};
+let w,guest=null,dz={s:q.has('demo')?14:0,o:4};
 const stop=m=>{app.innerHTML=`<div class="msg">${m}</div>`;throw new Error(m)};
 if(demo){const d=new Date(Date.now()+60*864e5);d.setHours(11,0,0,0);
-  w={p:0,designId:'d000',f:{groom:'Aarav',bride:'Anaya',groomFamily:'Shri Rajesh Sharma & Smt. Sunita Sharma',brideFamily:'Shri Anil Verma & Smt. Meena Verma',grand:'Dada: Shri Mohanlal Sharma',family:'Samast Sharma aur Verma Parivar',message:'Aapki upasthiti hamare is shubh avsar ko aur bhi yaadgar banayegi.',date:d.toISOString().slice(0,16),tithi:'Panchami',paksha:'Shukla',maas:'Phalgun',samvat:'2083',events:'Haldi | Subah 10 baje\nMehendi | Shaam 4 baje\nBaraat | Shaam 7 baje\nPheras | Raat 10 baje',venue:'Royal Palace Banquet',address:'Sample Road, Jamshedpur',maps:'https://maps.google.com',contact:'+91 90000 00000',rsvp:'Kripya 5 din pehle batayein'}};
+  w={p:5,designId:'d014',f:{groom:'आरव शर्मा',bride:'अनाया वर्मा',groomRel:'प्रथम सुपुत्र',groomFamily:'श्रीमती सुनीता देवी एवं श्री राजेश शर्मा',groomAddr:'ग्राम-रामपुर, पो०-सोनवा\nथाना-नगरनौसा, 801302',brideRel:'द्वितीय सुपुत्री',brideFamily:'श्रीमती मीना देवी एवं श्री अनिल वर्मा',brideAddr:'ग्राम-तेतरिया, पो०-बड़ाय\nथाना-इसलामपुर, 801303',grand:'दादा: श्री मोहनलाल शर्मा',family:'समस्त शर्मा एवं वर्मा परिवार',message:'आपकी उपस्थिति हमारे इस शुभ अवसर को और भी यादगार बनाएगी।',jai:'॥ जय माता दी ॥',balPoem:'छोटे-छोटे हाथ जोड़कर, करते हैं हम आग्रह आज।\nमामा की शादी में आना, रखना हमारी लाज॥',balNames:'सोनू, मोनू',swagat:'राजेश शर्मा\nसंजय शर्मा',darshan:'अनिल, सुनील, विनोद\nएवं समस्त परिवार',aak:'श्री विकास शर्मा\nग्राम-रामपुर, पो०-सोनवा',date:d.toISOString().slice(0,16),tithi:'पंचमी',paksha:'शुक्ल',maas:'फाल्गुन',samvat:'2083',events:'22/02/2027 (रविवार) | मटकोर\n23/02/2027 (सोमवार) | मण्डपाच्छादन, हल्दीकलश, देवपूजा\n24/02/2027 (मंगलवार) | घृतढ़ारी, प्रीतिभोज\n25/02/2027 (बुधवार) | बारात प्रस्थान एवं रात्रि में शुभ विवाह',note:'बारात अपने निवास स्थान से संध्या 06 बजे प्रस्थान करेगी।',venue:'रॉयल पैलेस बैंक्वेट',address:'सैंपल रोड, जमशेदपुर',maps:'https://maps.google.com',contact:'+91 90000 00000',rsvp:'कृपया 5 दिन पहले सूचित करें'}};
   guest={name:'Sample Mehmaan Parivar'}}
 else{
   const u=await new Promise(r=>{const un=onAuthStateChanged(getAuth(fb),x=>{un();r(x)})});
@@ -84,12 +90,16 @@ const f=w.f,pl=PAL[w.p||0],inv=dz.s===9||dz.s===14,sx=S[dz.s]||S[0];
 app.className='s'+dz.s;
 app.style.cssText=`--a:${pl[0]};--b:${pl[1]};--g:${inv?pl[0]:pl[2]};--t:${inv?pl[0]:pl[3]};--f:${sx[1]};--bd:${sx[2]}`;
 const dt=f.date?new Date(f.date):null,dtx=dt?dt.toLocaleString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}):'';
-const evs=(f.events||'').split('\n').filter(Boolean).map(l=>{const[a,b]=l.split('|');return`<div class="ev"><b>${esc(a)}</b><span>${esc(b)}</span></div>`}).join('');
+const evs=(f.events||'').split('\n').filter(Boolean).map(l=>{const[a,b]=l.split('|').map(s=>s.trim());return/^\d{1,2}[\/.\-]\d{1,2}/.test(a)?`<p class="ev2">दिनांक <b>${esc(a)}</b> ${esc(b)}।</p>`:`<div class="ev"><b>${esc(a)}</b><span>${esc(b)}</span></div>`}).join('<div class="dv2"></div>');
+const list=s=>esc((s||'').split(/\n|,/).map(x=>x.trim()).filter(Boolean).join(', '));
+const SH1='वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ ।\nनिर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा ॥',SH2='मङ्गलं भगवान् विष्णुः मङ्गलं गरुडध्वजः ।\nमङ्गलं पुण्डरीकाक्षः मङ्गलाय तनो हरिः ॥';
+const blk=(pre,nm,rel,par,ad)=>`<div class="fm"><h3>${pre} ${esc(nm)}</h3>${rel?`<p>${esc(rel)}</p>`:''}<p>${esc(par)}</p><p class="ad">${esc(ad)}</p></div>`;
 const pages=[
 `<div class="fx"><small>॥ श्री गणेशाय नमः ॥</small><svg viewBox="-50 -50 100 100" style="width:84px;stroke:var(--g);fill:none;stroke-width:1.1;display:block;margin:8px auto">${O[dz.o||0]}</svg>${f.photo?`<img class="ph" src="${esc(f.photo)}" alt="">`:''}<h1>${esc(f.groom)}<i>weds</i>${esc(f.bride)}</h1><p>${esc(dtx)}</p>${guest?`<span class="gs">${esc(guest.name)} ko saadar amantran</span>`:''}</div>`,
-`<div class="fx"><h2>Hamare Parivar</h2><p>${esc(f.groomFamily)}</p><p>${esc(f.brideFamily)}</p><p>${esc(f.grand)}</p><p>${esc(f.family)}</p><p><i>${esc(f.message)}</i></p>${f.video?`<video src="${esc(f.video)}" controls playsinline></video>`:''}</div>`,
-`<div class="fx"><h2>Karyakram</h2>${evs||'<p>Jald hi</p>'}<p style="font-size:16px">${[f.tithi,f.paksha,f.maas,f.samvat&&'Samvat '+f.samvat].filter(Boolean).map(esc).join(' · ')}</p></div>`,
-`<div class="fx"><h2>Sthan</h2><p><b>${esc(f.venue)}</b></p><p>${esc(f.address)}</p>${f.maps?`<a class="bt" target="_blank" rel="noopener" href="${esc(f.maps)}">Google Maps directions</a>`:''}<p>${esc(f.contact)}</p><p style="font-size:17px">${esc(f.rsvp)}</p><div id="cd"></div></div>`];
+`<div class="fx"><p class="jai">${esc(f.jai||'॥ जय माता दी ॥')}</p><p class="sh">${esc(f.shlok||SH1)}</p><p>प्रेमी स्वजन,<br>परमपिता परमेश्वर की असीम अनुकम्पा से</p>${blk('आयुष्मान्',f.groom,f.groomRel,f.groomFamily,f.groomAddr)}<p class="sg">॥ संग ॥</p>${blk('आयुष्मती',f.bride,f.brideRel,f.brideFamily,f.brideAddr)}<p>के पावन परिणय की मांगलिक बेला में आप पधार कर वर-वधू को आशीर्वाद देकर हमें कृतार्थ करें।</p>${f.balPoem?`<div class="bal"><span>बाल आग्रह</span><p>${esc(f.balPoem)}</p>${f.balNames?`<p><b>“${esc(f.balNames)}”</b></p>`:''}</div>`:''}${f.swagat?`<div class="sw"><b>॥ स्वागतकर्ता ॥</b><p>${list(f.swagat)}</p></div>`:''}${f.darshan?`<div class="dn"><b>दर्शनाभिलाषी :-</b><p>${list(f.darshan)}</p></div>`:''}${f.aak?`<div class="ak"><b>आकांक्षी :-</b><p>${esc(f.aak)}</p></div>`:''}</div>`,
+`<div class="fx"><h2>हमारे परिवार</h2><p>${esc(f.grand)}</p><p>${esc(f.family)}</p><p><i>${esc(f.message)}</i></p>${f.video?`<video src="${esc(f.video)}" controls playsinline></video>`:''}</div>`,
+`<div class="fx"><p class="sh">${esc(f.shlok2||SH2)}</p><h2>वैवाहिक कार्यक्रम</h2>${evs||'<p>जल्द ही</p>'}<p style="font-size:15px">${[f.tithi,f.paksha,f.maas,f.samvat&&'संवत '+f.samvat].filter(Boolean).map(esc).join(' · ')}</p>${f.note?`<div class="bal" style="border-radius:24px;padding-top:14px"><p>नोट :- ${esc(f.note)}</p></div>`:''}</div>`,
+`<div class="fx"><h2>स्थान</h2><p><b>${esc(f.venue)}</b></p><p>${esc(f.address)}</p>${f.maps?`<a class="bt" target="_blank" rel="noopener" href="${esc(f.maps)}">Google Maps directions</a>`:''}<p>${esc(f.contact)}</p><p style="font-size:16px">${esc(f.rsvp)}</p><div id="cd"></div></div>`];
 app.innerHTML=`${demo?'<div class="sm2">SAMPLE</div>':''}<div class="bg"></div><div class="dr d1"></div><div class="dr d2"></div><button id="ob">🪔 Invitation kholein</button>${f.musicUrl?'<button class="sp" id="sp">🔊 Music</button>':''}<div class="bk" id="bk">${pages.map(p=>`<div class="pg">${p}</div>`).join('')}</div><div class="nv"><button id="pv">‹</button>${pages.map(()=>'<span class="dt"></span>').join('')}<button id="nx">›</button></div>`;
 for(let i=0;i<16;i++){const s=document.createElement('span');s.className='pt';s.textContent=['🌸','🌼','✨','🏵️'][i%4];s.style.cssText=`left:${i*6.5}%;animation-duration:${8+i%6*2}s;animation-delay:${-i*1.3}s`;document.body.append(s)}
 let n=0;const go=k=>{n=Math.max(0,Math.min(pages.length-1,k));document.getElementById('bk').style.transform=`translateX(-${n*100}%)`;document.querySelectorAll('.dt').forEach((d,i)=>d.classList.toggle('on',i===n))};go(0);
