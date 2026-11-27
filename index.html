@@ -356,8 +356,8 @@ async function guests(wid,w){const o=$('au');o.hidden=false;
   $('ga').onclick=async()=>{const n=$('gn').value.trim();if(!n)return;
     try{try{await call('createGuest',{wid,name:n,type:$('gt').value})}catch(er){if(!fnDown(er))throw er;
       if((act?.used||0)>=(act?.maxSends||0))throw{message:'Send limit khatam. Super Admin se limit badhwayein.'};
-      await addDoc(collection(db,'weddings',wid,'guests'),{name:n,type:$('gt').value,opens:0,shareClicks:0,createdAt:serverTimestamp()});
-      await updateDoc(doc(db,'activations',user.uid),{used:(act?.used||0)+1});toast('Test mode: Cloud Functions deploy nahi hui, link direct bana')}const a=await getDoc(doc(db,'activations',user.uid));if(a.exists())act=a.data();if(!w.published)toast('Link tabhi khulega jab Super Admin invitation publish karega');guests(wid,w)}catch(er){toast(er.message||er.code)}};
+      await addDoc(collection(db,'weddings',wid,'guests'),{name:n,type:$('gt').value,opens:0,shareClicks:0,createdAt:serverTimestamp()}).catch(e2=>{throw{message:'Step 1 (guest banana) fail: '+e2.message}});
+      await updateDoc(doc(db,'activations',user.uid),{used:(act?.used||0)+1}).catch(e2=>{throw{message:'Step 2 (used count) fail: '+e2.message}});toast('Test mode: Cloud Functions deploy nahi hui, link direct bana')}const a=await getDoc(doc(db,'activations',user.uid));if(a.exists())act=a.data();if(!w.published)toast('Link tabhi khulega jab Super Admin invitation publish karega');guests(wid,w)}catch(er){toast(er.message||er.code)}};
   $('gx').onclick=e=>{e.preventDefault();o.hidden=true}}
 async function tabWd(){const s=await getDocs(collection(db,'weddings'));const el=$('av');el.innerHTML=s.size?'':'Koi invitation nahi.';
   s.forEach(x=>{const w=x.data(),c=document.createElement('div');c.className='card2';
