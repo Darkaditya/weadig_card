@@ -291,6 +291,7 @@ async function tabMu(){const s=await getDocs(collection(db,'music'));const el=$(
     c.onclick=async e=>{const t=e.target.dataset,i=c.querySelectorAll('input');try{if(t.s){await updateDoc(doc(db,'music',m.id),{price:Number(i[0].value)||0,active:i[1].checked});LIB=null;toast('Save ho gaya')}if(t.x){await deleteDoc(doc(db,'music',m.id));LIB=null;tabMu()}}catch(er){toast('Error: '+er.code)}};
     $('ml').append(c)})}
 let fn,storage;try{fn=getFunctions(app,'asia-south1');storage=getStorage(app)}catch(e){console.error(e)}
+const fnDown=er=>!/permission-denied|resource-exhausted|invalid-argument|unauthenticated|failed-precondition/.test(er.code||'');
 const call=(n,d)=>httpsCallable(fn,n)(d).then(r=>r.data);
 async function payUpi(code,price){if(!CT.upi)return toast('UPI ID abhi set nahi hai. Super Admin se sampark karein.');
   const u=`upi://pay?pa=${encodeURIComponent(CT.upi)}&pn=${encodeURIComponent('Royal Wedding')}&am=${price}&cu=INR&tn=${encodeURIComponent('Card '+code)}`,o=$('au');o.hidden=false;
@@ -353,12 +354,17 @@ async function guests(wid,w){const o=$('au');o.hidden=false;
     r.onclick=e=>{const a=e.target.dataset;if(a.s)updateDoc(doc(db,'weddings',wid,'guests',g.id),{shareClicks:(d.shareClicks||0)+1}).catch(()=>{});if(a.c){e.preventDefault();navigator.clipboard.writeText(u);toast('Link copy ho gaya')}};
     $('gl').append(r)});
   $('ga').onclick=async()=>{const n=$('gn').value.trim();if(!n)return;
-    try{await call('createGuest',{wid,name:n,type:$('gt').value});const a=await getDoc(doc(db,'activations',user.uid));if(a.exists())act=a.data();if(!w.published)toast('Link tabhi khulega jab Super Admin invitation publish karega');guests(wid,w)}catch(er){toast(er.message||er.code)}};
+    try{try{await call('createGuest',{wid,name:n,type:$('gt').value})}catch(er){if(!fnDown(er))throw er;
+      if((act?.used||0)>=(act?.maxSends||0))throw{message:'Send limit khatam. Super Admin se limit badhwayein.'};
+      await addDoc(collection(db,'weddings',wid,'guests'),{name:n,type:$('gt').value,opens:0,shareClicks:0,createdAt:serverTimestamp()});
+      await updateDoc(doc(db,'activations',user.uid),{used:(act?.used||0)+1});toast('Test mode: Cloud Functions deploy nahi hui, link direct bana')}const a=await getDoc(doc(db,'activations',user.uid));if(a.exists())act=a.data();if(!w.published)toast('Link tabhi khulega jab Super Admin invitation publish karega');guests(wid,w)}catch(er){toast(er.message||er.code)}};
   $('gx').onclick=e=>{e.preventDefault();o.hidden=true}}
 async function tabWd(){const s=await getDocs(collection(db,'weddings'));const el=$('av');el.innerHTML=s.size?'':'Koi invitation nahi.';
   s.forEach(x=>{const w=x.data(),c=document.createElement('div');c.className='card2';
     c.innerHTML=`<b>${esc(w.f?.groom)} &amp; ${esc(w.f?.bride)}</b> · card ${esc(codeOf(w.designId))} · ${w.published?'🟢 Live':w.publishRequested?'⏳ Publish request':'Draft'}<br><a href="invite.html?w=${x.id}" target="_blank">Preview</a> · <a href="invite.html?w=${x.id}&print=1" target="_blank">PDF download</a> · <label><input type="checkbox" ${w.published?'checked':''}> Published</label>`;
-    c.querySelector('input').onchange=async e=>{try{await call('setPublished',{wid:x.id,published:e.target.checked});toast(e.target.checked?'Live ho gaya':'Band kiya')}catch(er){e.target.checked=!e.target.checked;toast(er.message||er.code)}};
+    c.querySelector('input').onchange=async e=>{try{try{await call('setPublished',{wid:x.id,published:e.target.checked})}catch(er){if(!fnDown(er))throw er;
+      const f=w.f||{};if(e.target.checked&&!(f.groom&&f.bride&&f.date&&f.venue))throw{message:'Dulha, dulhan, date aur venue bharna zaroori hai'};
+      await updateDoc(doc(db,'weddings',x.id),{published:e.target.checked,publishRequested:false});toast('Test mode: direct publish hua')}toast(e.target.checked?'Live ho gaya':'Band kiya')}catch(er){e.target.checked=!e.target.checked;toast(er.message||er.code)}};
     el.append(c)})}
 async function tabSt(){const s=await getDoc(doc(db,'settings','contact'));const d=s.exists()?s.data():{};const el=$('av');
   el.innerHTML=[['phone','Call number'],['whatsapp','WhatsApp number'],['email','Email'],['upi','UPI ID (payment ke liye)']].map(([k,l])=>`<label>${l}</label><br><input id="s_${k}" value="${esc(d[k])}" style="width:min(340px,100%)"><br>`).join('')+'<br><button id="ss">Save</button>';
