@@ -105,6 +105,8 @@ figcaption span{color:var(--mut)}
 .card2{border:1px solid var(--ln);border-radius:14px;padding:14px;margin:10px 0;line-height:1.9}
 .adm a{color:var(--bt)}.adm a.wa{color:#1a9a45;font-weight:600}
 
+.sec{max-width:1100px;margin:0 auto;padding:30px 22px;text-align:center}.sec h2{font-family:'Cinzel Decorative',serif}.gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}.gr div{border:1px solid var(--ln);border-radius:14px;padding:16px;font-size:14px}.sec ol{text-align:left;max-width:560px;margin:auto}
+.box{margin:auto}.box textarea,.box select{width:100%;margin:6px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--ln);background:transparent;color:var(--ink);font:inherit}.box label{font-size:12px;color:var(--mut)}.box select option{color:#000}
 </style></head><body>
 
 
@@ -123,13 +125,19 @@ figcaption span{color:var(--mut)}
 <select id="so" aria-label="Sort"><option value="0">Default</option><option value="1">Price: kam se zyada</option><option value="2">Price: zyada se kam</option></select>
 <input id="q" placeholder="Code ya style…" aria-label="Khojein"><div id="cnt"></div></div>
 <main id="g"></main>
+<section class="sec"><h2>Khaas baatein</h2><div class="gr"><div>👑<br><b>100 shahi designs</b><br>Har card alag, premium look</div><div>🚪<br><b>Mahal ke darwaze</b><br>Double-door opening animation</div><div>🎶<br><b>Music aur countdown</b><br>Sirf click ke baad music chalta hai</div><div>👪<br><b>Personal guest link</b><br>Har mehmaan ke naam ka nimantran</div><div>📊<br><b>Sahi tracking</b><br>Link opens aur share clicks alag-alag</div><div>🔒<br><b>Surakshit</b><br>Card Super Admin ki permission se hi chalta hai</div></div></section>
+<section class="sec"><h2>Kaise kaam karta hai</h2><ol><li>Design chunein aur demo dekhein (bina register kiye).</li><li>Register karein aur card ki request bhejein.</li><li>Super Admin aapse call/WhatsApp par baat karke UPI payment leta hai aur card allow karta hai.</li><li>Shaadi ki details bharein, Super Admin publish kare, aur guest links WhatsApp/Email/Telegram se bhejein.</li></ol></section>
+<section class="sec" id="contact"><h2>Sampark</h2><p id="ctc">Sampark details jald hi.</p><p><a class="cta" href="invite.html?demo=1" target="_blank">Demo invitation dekhein (SAMPLE)</a></p></section>
+
 <div id="m" role="dialog" aria-modal="true"><div id="mb"></div></div>
 
 
 <div id="cd" hidden></div><div id="adm" hidden></div><div id="au" class="ov" hidden></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,getDocs,query,orderBy,where,writeBatch,arrayUnion,arrayRemove,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,getDocs,query,orderBy,where,writeBatch,arrayUnion,arrayRemove,serverTimestamp,addDoc,collectionGroup,limit,deleteDoc,deleteField,Timestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getStorage,ref as sref,uploadBytes,getDownloadURL} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
+import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 // ===== 1. Firebase config =====
@@ -145,7 +153,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
-const auth = getAuth(app);
+let auth;try{auth=getAuth(app)}catch(e){console.error('Auth init error',e)}
 
 // ===== 2. Card designs engine =====
 
@@ -163,12 +171,10 @@ const wrap=(d,p)=>{const w=document.createElement('div');w.className='tw';w.appe
 
 // ===== 3. Gallery (Firestore se designs) =====
 
-try{
-  const snap=await getDocs(query(collection(db,'designs'),orderBy('idx')));
+getDocs(query(collection(db,'designs'),orderBy('idx'))).then(snap=>{
   const live=snap.docs.map(x=>x.data()).filter(d=>d.active!==false).map(d=>({i:d.idx,s:d.s,p:d.p,o:d.o,l:d.l,code:d.code,price:d.price,prem:!!d.premium}));
-  if(live.length){ds.length=0;ds.push(...live)}
-  else console.warn('Firestore me designs nahi hain – admin.html se seed karein. Abhi local demo dikh raha hai.');
-}catch(e){console.error('Firestore error:',e)}
+  if(live.length){ds.length=0;ds.push(...live);render()}
+}).catch(e=>console.error('Firestore error (local designs dikh rahe hain):',e));
 const fan=document.getElementById('fan');[0,27,54].forEach(i=>fan.append(wrap(ds[i])));
 const g=document.getElementById('g');let pf=-1,qs='',pm=false,so='0';
 function render(){g.innerHTML='';let l=ds.filter(d=>(pf<0||d.p===pf)&&(!pm||d.prem)&&(d.code+S[d.s][0]+PAL[d.p][0]).toLowerCase().includes(qs));if(so==='1')l.sort((a,b)=>a.price-b.price);if(so==='2')l.sort((a,b)=>b.price-a.price);document.getElementById('cnt').textContent=l.length+' designs';l.forEach(d=>{const f=document.createElement('figure'),w=wrap(d);w.onclick=()=>open(d);f.append(w);f.insertAdjacentHTML('beforeend',`<figcaption><div><b>${S[d.s][0]}</b><br><span>${PAL[d.p][0]} · ${d.code}</span></div><div>₹${d.price}${d.prem?'<span class="pr">Premium</span>':''}</div></figcaption>`);g.append(f)})}
@@ -227,17 +233,18 @@ async function dashboard(){const v=$('cd');
   v.innerHTML=`<div class="adm"><p><a href="#">← Designs dekhein</a></p><h1>Mera Dashboard</h1>
   <div class="card2"><b>${esc(prof?.name)}</b><br>${esc(user.email)} ${user.emailVerified?'✅ verified':'⚠️ verify nahi hua <button id="rv">Mail dobara bhejein</button> <button id="rf">Maine verify kar liya</button>'}<br>Mobile: ${esc(prof?.phone)} · Sheher: ${esc(prof?.city)}</div>
   <div class="card2"><b>Allowed cards:</b> ${cards.length?cards.map(codeOf).join(', '):'Abhi koi nahi. Design chunkar request bhejein.'}<br>Invitation send limit: ${act?.maxSends??0} (use hua: ${act?.used??0})${act?.blocked?'<br>⛔ Account block hai':''}</div>
-  <div class="card2"><b>Meri requests:</b>${rq.length?'<br>'+rq.map(r=>`${esc(r.code)} – ${r.status==='approved'?'✅ approve':r.status==='rejected'?'❌ reject':'⏳ pending'}`).join('<br>'):' koi nahi'}</div>
-  <p class="msg">Card use karne ke liye Super Admin se call/WhatsApp par baat karke UPI payment karein. Payment ke baad wo aapka card allow karenge.</p></div>`;
+  <div class="card2"><b>Meri requests:</b>${rq.length?'<br>'+rq.map(r=>`${esc(r.code)} – ${r.status==='approved'?'✅ approve':r.status==='rejected'?'❌ reject':'⏳ pending <button data-pay="'+esc(r.code)+'|'+r.price+'">UPI se pay karein</button>'}`).join('<br>'):' koi nahi'}</div>
+  <div id="wd"></div><p class="msg">Card use karne ke liye Super Admin se call/WhatsApp par baat karke UPI payment karein. Payment ke baad wo aapka card allow karenge.</p></div>`;
+  v.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{const[c,p]=b.dataset.pay.split('|');payUpi(c,p)});
   if($('rv'))$('rv').onclick=async()=>{try{await sendEmailVerification(user);toast('Mail bhej di')}catch(er){toast('Error: '+er.code)}};
-  if($('rf'))$('rf').onclick=async()=>{await user.reload();await user.getIdToken(true);dashboard()}}
+  if($('rf'))$('rf').onclick=async()=>{await user.reload();await user.getIdToken(true);dashboard()};if(cards.length&&user.emailVerified)weddings()}
 
 async function adminView(){const v=$('adm');
   if(!user){v.innerHTML='<div class="adm"><p><a href="#">← Designs</a></p><p class="msg">Pehle Login karein.</p><button id="dl">Login</button></div>';$('dl').onclick=()=>openAuth('login');return}
   if(!isAdmin){v.innerHTML='<div class="adm"><p><a href="#">← Designs</a></p><p class="msg">Ye account Super Admin nahi hai.</p></div>';return}
-  v.innerHTML=`<div class="adm"><p><a href="#">← Designs</a></p><h1>Super Admin</h1><div class="tabs">${[['rq','Requests'],['cu','Customers'],['de','Designs']].map(t=>`<button data-t="${t[0]}" aria-pressed="${t[0]===tab}">${t[1]}</button>`).join('')}</div><div id="av" style="overflow-x:auto">Load ho raha hai…</div></div>`;
+  v.innerHTML=`<div class="adm"><p><a href="#">← Designs</a></p><h1>Super Admin</h1><div class="tabs">${[['rq','Requests'],['cu','Customers'],['wd','Invitations'],['an','Analytics'],['mu','Music'],['de','Designs'],['st','Settings']].map(t=>`<button data-t="${t[0]}" aria-pressed="${t[0]===tab}">${t[1]}</button>`).join('')}</div><div id="av" style="overflow-x:auto">Load ho raha hai…</div></div>`;
   v.querySelector('.tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;adminView()}};
-  try{await({rq:tabRq,cu:tabCu,de:tabDe}[tab])()}catch(e){$('av').textContent='Error: '+(e.code||e.message)}}
+  try{await({rq:tabRq,cu:tabCu,wd:tabWd,an:tabAn,mu:tabMu,de:tabDe,st:tabSt}[tab])()}catch(e){$('av').textContent='Error: '+(e.code||e.message)}}
 
 async function tabRq(){
   const s=await getDocs(query(collection(db,'requests'),orderBy('createdAt','desc')));
@@ -253,15 +260,44 @@ async function tabRq(){
 
 async function tabCu(){
   const [u,a]=await Promise.all([getDocs(collection(db,'users')),getDocs(collection(db,'activations'))]);const am={};a.forEach(x=>am[x.id]=x.data());
-  const el=$('av');el.innerHTML='<table><thead><tr><th>Customer</th><th>Contact</th><th>Sheher</th><th>Joined / Last active</th><th>Allowed cards</th><th>Send limit (use hua)</th><th>Block</th><th></th></tr></thead><tbody></tbody></table>';
-  u.forEach(x=>{const d=x.data(),ac=am[x.id]||{},r=document.createElement('tr');
-    r.innerHTML=`<td><b>${esc(d.name)}</b><br>${esc(d.email)}</td><td>${ct(d.phone,`Namaste ${d.name}, Royal Wedding se baat kar raha hoon.`)}</td><td>${esc(d.city)}</td><td>${fmt(d.createdAt)}<br>${fmt(d.lastActive)}</td><td>${(ac.cards||[]).map(id=>`${codeOf(id)} <a href="#" data-r="${id}" title="Hatayein">✕</a>`).join('<br>')||'-'}</td><td><input type="number" min="0" value="${ac.maxSends??0}"> (${ac.used??0})</td><td><input type="checkbox" ${ac.blocked?'checked':''}></td><td><button>Save</button></td>`;
-    r.onclick=async e=>{const id=e.target.dataset.r;
-      try{if(id){e.preventDefault();await updateDoc(doc(db,'activations',x.id),{cards:arrayRemove(id)});toast('Card hata diya');tabCu()}
-        else if(e.target.tagName==='BUTTON'){const i=r.querySelectorAll('input');await setDoc(doc(db,'activations',x.id),{maxSends:Number(i[0].value)||0,blocked:i[1].checked,updatedAt:serverTimestamp()},{merge:true});toast('Save ho gaya')}}
-      catch(er){toast('Error: '+er.code)}};
+  const el=$('av');el.innerHTML='<table><thead><tr><th>Customer</th><th>Contact</th><th>Joined / Last active</th><th>Allowed cards</th><th>Send limit (use hua)</th><th>Block</th><th>Data delete date</th><th>PDF le liya</th><th></th></tr></thead><tbody></tbody></table>';
+  u.forEach(x=>{const d=x.data(),ac=am[x.id]||{},r=document.createElement('tr'),da=d.deleteAfter?.toDate?d.deleteAfter.toDate():null,soon=da&&da-Date.now()<7*864e5;
+    r.innerHTML=`<td><b>${esc(d.name)}</b><br>${esc(d.email)}<br>${esc(d.city)}</td><td>${ct(d.phone,`Namaste ${d.name}, Royal Wedding se baat kar raha hoon.`)}</td><td>${fmt(d.createdAt)}<br>${fmt(d.lastActive)}<br><a href="#" data-h="1">Login history</a></td><td>${(ac.cards||[]).map(id=>`${codeOf(id)} <a href="#" data-r="${id}" title="Hatayein">✕</a>`).join('<br>')||'-'}</td><td><input type="number" min="0" value="${ac.maxSends??0}"> (${ac.used??0})</td><td><input type="checkbox" ${ac.blocked?'checked':''}></td><td><input type="date" value="${da?da.toISOString().slice(0,10):''}" style="width:150px">${soon?'<br>⚠️ jald delete hoga':''}</td><td><input type="checkbox" ${d.pdfSaved?'checked':''}></td><td><button data-s="1">Save</button> <button data-x="1" style="background:#a11">Delete</button></td>`;
+    r.onclick=async e=>{const t=e.target.dataset;
+      try{if(t.r){e.preventDefault();await updateDoc(doc(db,'activations',x.id),{cards:arrayRemove(t.r)});toast('Card hata diya');tabCu()}
+        else if(t.h){e.preventDefault();const s=await getDocs(query(collection(db,'users',x.id,'logins'),orderBy('at','desc'),limit(10)));const o=$('au');o.hidden=false;o.innerHTML=`<div class="box"><h2>Login history</h2>${[...s.docs].map(l=>`<p style="font-size:13px">${l.data().at?.toDate().toLocaleString('en-IN')} – ${esc(l.data().ua)}</p>`).join('')||'<p>Koi record nahi</p>'}<button class="pb" id="lx">Band karein</button></div>`;$('lx').onclick=()=>o.hidden=true}
+        else if(t.s){const i=r.querySelectorAll('input');
+          await setDoc(doc(db,'activations',x.id),{maxSends:Number(i[0].value)||0,blocked:i[1].checked,updatedAt:serverTimestamp()},{merge:true});
+          await updateDoc(doc(db,'users',x.id),{deleteAfter:i[2].value?Timestamp.fromDate(new Date(i[2].value+'T00:00:00')):deleteField(),pdfSaved:i[3].checked});toast('Save ho gaya')}
+        else if(t.x){if(prompt('Pakka delete? Sara data hamesha ke liye jayega. Confirm ke liye naam type karein: '+d.name)!==d.name)return;
+          toast('Delete ho raha hai…');await call('deleteCustomer',{uid:x.id});toast('Customer ka sara data delete ho gaya');tabCu()}}
+      catch(er){toast(er.message||er.code)}};
     el.querySelector('tbody').append(r)})}
-
+const csv=(rows,name)=>{const s=rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+s],{type:'text/csv'}));a.download=name;a.click()};
+async function tabAn(){
+  const [u,w,g,a]=await Promise.all([getDocs(collection(db,'users')),getDocs(collection(db,'weddings')),getDocs(collectionGroup(db,'guests')),getDocs(collection(db,'activations'))]);
+  const am={};a.forEach(x=>am[x.id]=x.data());const st={};
+  w.forEach(x=>{const d=x.data();st[x.id]={n:`${d.f?.groom||''} & ${d.f?.bride||''}`,code:codeOf(d.designId),pub:d.published?'Live':'Draft',g:0,o:0,s:0,op:0}});
+  g.forEach(x=>{const k=x.ref.parent.parent.id,d=x.data();if(!st[k])return;st[k].g++;st[k].o+=d.opens||0;st[k].s+=d.shareClicks||0;if(d.opens)st[k].op++});
+  const R=Object.values(st),T=R.reduce((t,r)=>({g:t.g+r.g,o:t.o+r.o,s:t.s+r.s}),{g:0,o:0,s:0});
+  $('av').innerHTML=`<div class="gr"><div><b>${u.size}</b><br>Customers</div><div><b>${w.size}</b><br>Invitations</div><div><b>${T.g}</b><br>Guest links</div><div><b>${T.o}</b><br>Link opens</div><div><b>${T.s}</b><br>Share clicks</div></div><p><button id="c1">Customers CSV</button> <button id="c2">Invitations CSV</button> <span class="msg">(CSV Excel me khulta hai)</span></p><table><thead><tr><th>Invitation</th><th>Card</th><th>Status</th><th>Guest links</th><th>Kholne wale guest</th><th>Total opens</th><th>Share clicks</th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r.n)}</td><td>${esc(r.code)}</td><td>${r.pub}</td><td>${r.g}</td><td>${r.op}</td><td>${r.o}</td><td>${r.s}</td></tr>`).join('')}</tbody></table>`;
+  $('c1').onclick=()=>csv([['Naam','Email','Mobile','Sheher','Joined','Cards','Send limit','Use hua','Blocked'],...u.docs.map(x=>{const d=x.data(),c=am[x.id]||{};return[d.name,d.email,d.phone,d.city,fmt(d.createdAt),(c.cards||[]).map(codeOf).join(' '),c.maxSends||0,c.used||0,c.blocked?'Yes':'No']})],'customers.csv');
+  $('c2').onclick=()=>csv([['Invitation','Card','Status','Guest links','Kholne wale guest','Total opens','Share clicks'],...R.map(r=>[r.n,r.code,r.pub,r.g,r.op,r.o,r.s])],'invitations.csv')}
+async function tabMu(){const s=await getDocs(collection(db,'music'));const el=$('av');
+  el.innerHTML='<p class="msg">Sirf licensed ya customer-authorized music hi daalein.</p><div class="card2"><input id="mt" placeholder="Gaane ka naam"> <input id="mu" placeholder="Audio URL (mp3)" style="width:240px"> <input id="mp" type="number" min="0" placeholder="Charge ₹" style="width:110px"> <button id="ma">Add</button></div><div id="ml"></div>';
+  $('ma').onclick=async()=>{const t=$('mt').value.trim(),u=$('mu').value.trim();if(!t||!u)return toast('Naam aur URL likhein');try{await addDoc(collection(db,'music'),{title:t,url:u,price:Number($('mp').value)||0,active:true});LIB=null;tabMu()}catch(er){toast('Error: '+er.code)}};
+  s.forEach(m=>{const d=m.data(),c=document.createElement('div');c.className='card2';
+    c.innerHTML=`<b>${esc(d.title)}</b> · ₹<input type="number" min="0" value="${d.price||0}" style="width:90px"> <label><input type="checkbox" ${d.active!==false?'checked':''}> Active</label> <button data-s="1">Save</button> <button data-x="1" style="background:#a11">Delete</button>`;
+    c.onclick=async e=>{const t=e.target.dataset,i=c.querySelectorAll('input');try{if(t.s){await updateDoc(doc(db,'music',m.id),{price:Number(i[0].value)||0,active:i[1].checked});LIB=null;toast('Save ho gaya')}if(t.x){await deleteDoc(doc(db,'music',m.id));LIB=null;tabMu()}}catch(er){toast('Error: '+er.code)}};
+    $('ml').append(c)})}
+let fn,storage;try{fn=getFunctions(app,'asia-south1');storage=getStorage(app)}catch(e){console.error(e)}
+const call=(n,d)=>httpsCallable(fn,n)(d).then(r=>r.data);
+async function payUpi(code,price){if(!CT.upi)return toast('UPI ID abhi set nahi hai. Super Admin se sampark karein.');
+  const u=`upi://pay?pa=${encodeURIComponent(CT.upi)}&pn=${encodeURIComponent('Royal Wedding')}&am=${price}&cu=INR&tn=${encodeURIComponent('Card '+code)}`,o=$('au');o.hidden=false;
+  o.innerHTML=`<div class="box" style="text-align:center"><h2>UPI se payment</h2><p>Card <b>${esc(code)}</b> · ₹${price}<br>UPI ID: <b>${esc(CT.upi)}</b></p><div id="qr" style="display:grid;place-items:center;background:#fff;padding:12px;border-radius:12px"></div><a class="pb" style="display:block;text-decoration:none;margin-top:12px" href="${u}">UPI app kholein</a><p style="font-size:12px;color:var(--mut)">Payment ke baad Super Admin ko call/WhatsApp karein. Wo payment confirm karke aapka card allow karenge.</p><a href="#" id="qx">Band karein</a></div>`;
+  $('qx').onclick=e=>{e.preventDefault();o.hidden=true};
+  await new Promise(r=>{if(window.QRCode)return r();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=r;s.onerror=r;document.head.append(s)});
+  if(window.QRCode)new QRCode($('qr'),{text:u,width:200,height:200})}
 async function tabDe(){
   const s=await getDocs(query(collection(db,'designs'),orderBy('idx')));const el=$('av');
   el.innerHTML='<button id="sd">100 designs Firestore me daalein (seed – sirf ek baar)</button><table><thead><tr><th>Code</th><th>Style</th><th>Rang</th><th>Price ₹</th><th>Premium</th><th>Active</th><th></th></tr></thead><tbody></tbody></table>';
@@ -272,16 +308,60 @@ async function tabDe(){
     r.querySelector('button').onclick=async()=>{const i=r.querySelectorAll('input');try{await updateDoc(doc(db,'designs',x.id),{price:Number(i[0].value),premium:i[1].checked,active:i[2].checked});toast(d.code+' save ho gaya')}catch(er){toast('Error: '+er.code)}};
     el.querySelector('tbody').append(r)})}
 
-onAuthStateChanged(auth,async u=>{user=u;isAdmin=false;act=null;prof=null;
+(auth?onAuthStateChanged:()=>{})(auth,async u=>{user=u;isAdmin=false;act=null;prof=null;
   if(u){try{await u.reload();if(u.emailVerified)await u.getIdToken(true);
     isAdmin=(await getDoc(doc(db,'admins',u.uid))).exists();
     const [a,p]=await Promise.all([getDoc(doc(db,'activations',u.uid)),getDoc(doc(db,'users',u.uid))]);
     act=a.exists()?a.data():null;prof=p.exists()?p.data():null;
-    updateDoc(doc(db,'users',u.uid),{lastActive:serverTimestamp()}).catch(()=>{})}catch(e){console.error(e)}}
+    (updateDoc(doc(db,'users',u.uid),{lastActive:serverTimestamp()}).catch(()=>{}),!sessionStorage.getItem('lg'+u.uid)&&(sessionStorage.setItem('lg'+u.uid,1),addDoc(collection(db,'users',u.uid,'logins'),{at:serverTimestamp(),ua:navigator.userAgent.slice(0,120)}).catch(()=>{})))}catch(e){console.error(e)}}
   ready=true;renderNav();route()});
-const site=[...document.querySelectorAll('.hero,#bar,#g')];
+const site=[...document.querySelectorAll('.hero,#bar,#g,.sec')];
 function route(){const h=location.hash;site.forEach(e=>e.hidden=h==='#admin'||h==='#dashboard');$('adm').hidden=h!=='#admin';$('cd').hidden=h!=='#dashboard';
   if(!ready)return;if(h==='#admin')adminView();if(h==='#dashboard')dashboard()}
 addEventListener('hashchange',route);route();
 
+// ===== 5. Invitation editor + Guest links + extra admin tabs =====
+const FL=[['groom','Dulha (Groom) ka naam'],['bride','Dulhan (Bride) ka naam'],['groomFamily','Dulhe ke mata-pita'],['brideFamily','Dulhan ke mata-pita'],['grand','Dada-Dadi / Nana-Nani','t'],['family','Parivar aur rishtedar','t'],['message','Nimantran sandesh','t'],['date','Shaadi ki date aur samay','d'],['tithi','Tithi'],['paksha','Paksha'],['maas','Maas'],['samvat','Samvat'],['events','Karyakram – har line me: Naam | Date Samay (Haldi, Mehendi, Matkor, Tilak, Mandap, Baraat, Dwarpuja, Jaimala, Pheras, Vidai, Muhurat)','t'],['venue','Venue ka naam'],['address','Poora pata','t'],['maps','Google Maps link'],['contact','Sampark number'],['rsvp','RSVP details'],['photo','Couple photo ka link (URL)'],['musicUrl','Music file ka link (aapka authorized audio)']];
+async function weddings(){const el=$('wd');await lib();
+  const s=await getDocs(query(collection(db,'weddings'),where('ownerId','==',user.uid)));
+  el.innerHTML='<h2>Meri invitations</h2>';
+  s.forEach(x=>{const w=x.data(),c=document.createElement('div');c.className='card2';
+    c.innerHTML=`<b>${esc(w.f?.groom)} &amp; ${esc(w.f?.bride)}</b> · card ${esc(codeOf(w.designId))} · ${w.published?'🟢 Live':w.publishRequested?'⏳ Publish ka wait':'✏️ Draft'}${w.f?.musicId&&LIB?.[w.f.musicId]?` · Music charge ₹${LIB[w.f.musicId].price} (alag se)`:''}<br><button data-e="1">Edit</button> <button data-g="1">Guest links</button> ${w.published?`<a href="invite.html?w=${x.id}" target="_blank">Dekhein</a>`:'<button data-p="1">Publish ke liye bhejein</button>'}`;
+    c.onclick=e=>{const d=e.target.dataset;if(d.e)editor(x.id,w);if(d.g)guests(x.id,w);
+      if(d.p)updateDoc(doc(db,'weddings',x.id),{publishRequested:true}).then(()=>{toast('Super Admin ko bhej diya');weddings()}).catch(er=>toast('Error: '+er.code))};
+    el.append(c)});
+  const b=document.createElement('button');b.textContent='+ Naya invitation';b.onclick=()=>editor(null,null);el.append(b)}
+let LIB=null,CT={};
+async function lib(){if(!LIB){LIB={};try{(await getDocs(collection(db,'music'))).forEach(m=>{if(m.data().active!==false)LIB[m.id]=m.data()})}catch(e){}}return LIB}
+async function up(file){const r=sref(storage,`users/${user.uid}/${Date.now()}_${file.name.replace(/[^\w.]/g,'_')}`);await uploadBytes(r,file);return getDownloadURL(r)}
+async function editor(id,w){const o=$('au');o.hidden=false;const f=w?.f||{},L=await lib();
+  o.innerHTML=`<div class="box" style="width:min(560px,100%)"><h2>${id?'Invitation edit':'Naya invitation'}</h2><label>Card design</label><select id="ed" ${id?'disabled':''}>${(act?.cards||[]).map(c=>`<option value="${c}" ${w?.designId===c?'selected':''}>${codeOf(c)}</option>`).join('')}</select><label>Rang</label><select id="ep">${PAL.map((p,k)=>`<option value="${k}" ${(w?.p??0)==k?'selected':''}>${p[0]}</option>`).join('')}</select>${FL.map(([k,l,t])=>`<label>${l}</label>${t==='t'?`<textarea id="f_${k}" rows="2">${esc(f[k])}</textarea>`:`<input id="f_${k}" ${t==='d'?'type="datetime-local"':''} value="${esc(f[k])}">`}`).join('')}<label>Music library se chunein (charge alag se lagta hai)</label><select id="em"><option value="">– Koi nahi / apna link upar –</option>${Object.entries(L).map(([k,m])=>`<option value="${k}" ${f.musicId===k?'selected':''}>${esc(m.title)} – ₹${m.price||0}</option>`).join('')}</select><label>Couple photo upload (max 8 MB)</label><input type="file" id="up1" accept="image/*"><label>Video upload (max 50 MB)</label><input type="file" id="up2" accept="video/*"><button class="pb" id="es">Save</button><p style="text-align:center"><a href="#" id="ex">Band karein</a></p></div>`;
+  $('ex').onclick=e=>{e.preventDefault();o.hidden=true};
+  $('es').onclick=async()=>{const bt=$('es');bt.disabled=true;bt.textContent='Save ho raha hai…';
+    try{const nf={};FL.forEach(([k])=>nf[k]=$('f_'+k).value.trim());nf.video=f.video||'';nf.musicId=f.musicId||'';
+      const mi=$('em').value;if(mi){nf.musicId=mi;nf.musicUrl=L[mi].url}else if(nf.musicUrl!==(f.musicUrl||''))nf.musicId='';
+      const p1=$('up1').files[0],p2=$('up2').files[0];if(p1)nf.photo=await up(p1);if(p2)nf.video=await up(p2);
+      const data={ownerId:user.uid,designId:id?w.designId:$('ed').value,p:+$('ep').value,f:nf,updatedAt:serverTimestamp()};
+      if(id)await updateDoc(doc(db,'weddings',id),data);else await addDoc(collection(db,'weddings'),{...data,published:false,createdAt:serverTimestamp()});
+      o.hidden=true;toast('Save ho gaya');weddings()}catch(er){toast('Error: '+(er.code||er.message));bt.disabled=false;bt.textContent='Save'}}}
+async function guests(wid,w){const o=$('au');o.hidden=false;
+  const s=await getDocs(collection(db,'weddings',wid,'guests'));
+  const base=location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')+'invite.html';
+  o.innerHTML=`<div class="box" style="width:min(640px,100%)"><h2>Guest links</h2><p class="msg">Limit: ${act?.used??0} / ${act?.maxSends??0} use hue</p><input id="gn" placeholder="Guest ka naam (jaise: Sharma Parivar)"><select id="gt"><option>Individual</option><option>Couple</option><option>Family</option></select><button class="pb" id="ga">Link banayein</button><div id="gl"></div><p style="font-size:12px;color:var(--mut)">Opens = link kholne wale. Share clicks = share button dabaye gaye (ye message deliver hone ka saboot nahi hai).</p><p style="text-align:center"><a href="#" id="gx">Band karein</a></p></div>`;
+  s.forEach(g=>{const d=g.data(),u=`${base}?w=${wid}&g=${g.id}`,t=`Namaste ${d.name}, aapko hamari shaadi ka nimantran hai: ${u}`,r=document.createElement('div');r.className='card2';
+    r.innerHTML=`<b>${esc(d.name)}</b> (${d.type}) · Opens: ${d.opens||0} · Share clicks: ${d.shareClicks||0}<br><a data-s="1" target="_blank" href="https://wa.me/?text=${encodeURIComponent(t)}">WhatsApp</a> · <a data-s="1" href="mailto:?subject=${encodeURIComponent('Shaadi ka nimantran')}&body=${encodeURIComponent(t)}">Email</a> · <a data-s="1" target="_blank" href="https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent('Shaadi ka nimantran')}">Telegram</a> · <a href="#" data-c="1">Link copy</a>`;
+    r.onclick=e=>{const a=e.target.dataset;if(a.s)updateDoc(doc(db,'weddings',wid,'guests',g.id),{shareClicks:(d.shareClicks||0)+1}).catch(()=>{});if(a.c){e.preventDefault();navigator.clipboard.writeText(u);toast('Link copy ho gaya')}};
+    $('gl').append(r)});
+  $('ga').onclick=async()=>{const n=$('gn').value.trim();if(!n)return;
+    try{await call('createGuest',{wid,name:n,type:$('gt').value});const a=await getDoc(doc(db,'activations',user.uid));if(a.exists())act=a.data();if(!w.published)toast('Link tabhi khulega jab Super Admin invitation publish karega');guests(wid,w)}catch(er){toast(er.message||er.code)}};
+  $('gx').onclick=e=>{e.preventDefault();o.hidden=true}}
+async function tabWd(){const s=await getDocs(collection(db,'weddings'));const el=$('av');el.innerHTML=s.size?'':'Koi invitation nahi.';
+  s.forEach(x=>{const w=x.data(),c=document.createElement('div');c.className='card2';
+    c.innerHTML=`<b>${esc(w.f?.groom)} &amp; ${esc(w.f?.bride)}</b> · card ${esc(codeOf(w.designId))} · ${w.published?'🟢 Live':w.publishRequested?'⏳ Publish request':'Draft'}<br><a href="invite.html?w=${x.id}" target="_blank">Preview</a> · <a href="invite.html?w=${x.id}&print=1" target="_blank">PDF download</a> · <label><input type="checkbox" ${w.published?'checked':''}> Published</label>`;
+    c.querySelector('input').onchange=async e=>{try{await call('setPublished',{wid:x.id,published:e.target.checked});toast(e.target.checked?'Live ho gaya':'Band kiya')}catch(er){e.target.checked=!e.target.checked;toast(er.message||er.code)}};
+    el.append(c)})}
+async function tabSt(){const s=await getDoc(doc(db,'settings','contact'));const d=s.exists()?s.data():{};const el=$('av');
+  el.innerHTML=[['phone','Call number'],['whatsapp','WhatsApp number'],['email','Email'],['upi','UPI ID (payment ke liye)']].map(([k,l])=>`<label>${l}</label><br><input id="s_${k}" value="${esc(d[k])}" style="width:min(340px,100%)"><br>`).join('')+'<br><button id="ss">Save</button>';
+  $('ss').onclick=async()=>{try{await setDoc(doc(db,'settings','contact'),{phone:$('s_phone').value.trim(),whatsapp:$('s_whatsapp').value.trim(),email:$('s_email').value.trim(),upi:$('s_upi').value.trim()});toast('Save ho gaya')}catch(er){toast('Error: '+er.code)}}}
+getDoc(doc(db,'settings','contact')).then(s=>{if(!s.exists())return;const d=CT=s.data();$('ctc').innerHTML=[d.whatsapp&&`<a href="https://wa.me/${num(d.whatsapp)}" target="_blank">WhatsApp: ${esc(d.whatsapp)}</a>`,d.phone&&`<a href="tel:+${num(d.phone)}">Call: ${esc(d.phone)}</a>`,d.email&&esc(d.email),d.upi&&`UPI: <b>${esc(d.upi)}</b>`].filter(Boolean).join(' · ')}).catch(()=>{});
 </script></body></html>
