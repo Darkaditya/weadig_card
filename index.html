@@ -211,6 +211,7 @@ figcaption span{display:block}.cd{font-size:11px;letter-spacing:.02em}
 .lim{font-size:13px;background:#f6efe3;border-radius:8px;padding:6px 10px}.lim b{color:var(--bt);font-size:16px}
 h1 .ob{font:500 13px 'Poppins',sans-serif;padding:7px 14px;vertical-align:middle;margin-left:10px;border-radius:8px}
 .addc select{max-width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--ln);background:#fff}
+.ck{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px;color:var(--ink)}.ck input{width:auto!important;margin:0!important}.cks{max-height:210px;overflow:auto;border:1px solid var(--ln);border-radius:8px;padding:6px 12px;background:#fff}.ck small{color:var(--mut)}
 </style></head><body>
 
 
@@ -504,7 +505,7 @@ async function tabCu(){
     c.className='card2 cust';c.dataset.s=[d.name,d.phone,d.email,d.city].join(' ').toLowerCase();
     c.innerHTML=`<div class="ch"><div><b>${esc(d.name)}</b>${d.adminCreated?' <span class="pr">Admin-created</span>':''}<br>${esc(d.email)} · ${esc(d.city)}<br>${ct(d.phone,`Hello ${d.name}, this is Royal Wedding.`)}<br><small>Joined ${fmt(d.createdAt)} · Last active ${fmt(d.lastActive)} · <a href="#" data-h="1">Login history</a></small></div><label><input type="checkbox" data-bl="1" ${ac.blocked?'checked':''}> Blocked</label></div>
       <div class="crl">${cards.map(m=>`<div class="cr" data-c="${m.id}"><span>${esc(desName(m.id))}</span><span class="lim"><b>${Math.max(0,(m.max||0)-(m.used||0))}</b> left (${m.used||0} of ${m.max||0} used)</span><input type="number" min="0" value="${m.max||0}" style="width:80px"><button data-up="1">Update limit</button><button data-rm="1" class="dg">Remove</button></div>`).join('')}${legacy.map(id=>`<div class="cr" data-c="${id}"><span>${esc(desName(id))} (old setting)</span><span class="lim">shared limit ${ac.used||0} of ${ac.maxSends||0}</span><button data-cv="1">Convert to per-card limit</button><button data-rm="1" class="dg">Remove</button></div>`).join('')}${cards.length+legacy.length?'':'<p class="msg">No active cards.</p>'}</div>
-      <div class="addc"><select class="ac"><option value="">+ Add a card…</option>${CARDOPTS}</select> <input type="number" min="1" value="50" style="width:80px" title="Invitations allowed for this card"> <button data-ad="1">Add card</button></div>
+      <div class="addc"><select class="ac"><option value="">+ Add a card…</option>${CARDOPTS}</select> <input type="number" min="1" value="50" style="width:80px" title="Invitations allowed for this card"> <button data-ad="1">Add card</button> <button data-ni="1">+ New invitation for this customer</button></div>
       <div class="dsec">Data deletion date: <input type="date" value="${da?da.toISOString().slice(0,10):''}"> <label><input type="checkbox" ${d.pdfSaved?'checked':''}> PDF saved</label> <button data-sv="1">Save</button> <button data-x="1" class="dg">Delete customer now</button>${soon?' <span class="wn">Deleting soon</span>':''}</div>`;
     const actRef=doc(db,'activations',x.id);
     c.onclick=async e=>{const t=e.target.dataset,row=e.target.closest('.cr');
@@ -514,6 +515,7 @@ async function tabCu(){
         else if(t.rm){const id=row.dataset.c;if(!confirm('Remove this card from the customer?'))return;const b=writeBatch(db);b.delete(doc(db,'activations',x.id,'cards',id));b.set(actRef,{cards:arrayRemove(id)},{merge:true});await b.commit();updateDoc(doc(db,'requests',x.id+'_'+id),{status:'revoked'}).catch(()=>{});toast('Card removed');tabCu()}
         else if(t.ad){const sel=c.querySelector('.ac'),id=sel.value,n=Number(c.querySelector('.addc input').value)||0;if(!id)return toast('Choose a card to add');if(n<1)return toast('Enter how many invitations to allot');
           const b=writeBatch(db);b.set(doc(db,'activations',x.id,'cards',id),{max:n,used:0,addedAt:serverTimestamp(),code:codeOf(id)});b.set(actRef,{cards:arrayUnion(id),blocked:false,updatedAt:serverTimestamp()},{merge:true});await b.commit();toast('Card added');tabCu()}
+        else if(t.ni){editor(null,null,null,{uid:x.id,cards:[...cards,...legacy.map(id=>({id,legacy:true,max:ac.maxSends||0,used:ac.used||0}))]},null)}
         else if(t.sv){const i=c.querySelectorAll('.dsec input');await updateDoc(doc(db,'users',x.id),{deleteAfter:i[0].value?Timestamp.fromDate(new Date(i[0].value+'T00:00:00')):deleteField(),pdfSaved:i[1].checked});toast('Saved')}
         else if(t.x){if(prompt('Delete permanently? All data will be removed. Type the customer name to confirm: '+d.name)!==d.name)return;toast('Deleting…');const r=await wipeCustomer(x.id);toast(r.authRemoved?'Customer deleted completely':'All customer data deleted. The login record stays in Firebase Authentication but the account can no longer be used.');tabCu()}}
       catch(er){toast('Error: '+(er.code||er.message))}};
@@ -587,16 +589,17 @@ const GR=['प्रथम सुपुत्र / First Son','द्वित�
 const DN=['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
 async function weddings(){const el=$('wd');await lib();
   const s=await getDocs(query(collection(db,'weddings'),where('ownerId','==',user.uid)));
+  const items=s.docs.map(x=>({id:x.id,w:x.data()})).sort((a,b)=>(b.w.createdAt?.toMillis?.()||0)-(a.w.createdAt?.toMillis?.()||0));
   el.innerHTML='<h2>My invitations</h2>';
-  s.forEach(x=>{const w=x.data(),c=document.createElement('div');c.className='card2';
-    c.innerHTML=`<b>${esc(w.f?.groom)} &amp; ${esc(w.f?.bride)}</b> · card ${esc(codeOf(w.designId))} · ${w.published?'Live':w.publishRequested?'Awaiting publish':'Draft'}${w.f?.musicId&&LIB?.[w.f.musicId]?` · Music charge ₹${LIB[w.f.musicId].price} (extra)`:''}<br><button data-e="1">Edit</button> <button data-g="1">Guest links</button> ${w.published?`<a href="invite.html?w=${x.id}" target="_blank">View</a>`:'<button data-p="1">Send for publishing</button>'}`;
-    c.onclick=e=>{const d=e.target.dataset;if(d.e)editor(x.id,w);if(d.g)guests(x.id,w);
-      if(d.p)updateDoc(doc(db,'weddings',x.id),{publishRequested:true}).then(()=>{toast('Sent to admin');weddings()}).catch(er=>toast('Error: '+er.code))};
+  items.forEach(({id,w})=>{const c=document.createElement('div');c.className='card2';
+    c.innerHTML=`<b>${esc(w.f?.groom)} &amp; ${esc(w.f?.bride)}</b> · ${esc(desName(w.designId))} · ${w.published?'<span class="ok">Live</span>':w.locked?'<span class="wn">Unpublished by admin</span>':'Draft'}${w.f?.musicId&&LIB?.[w.f.musicId]?` · Music charge ₹${LIB[w.f.musicId].price} (extra)`:''}<br><button data-e="1">Edit</button> <button data-s="1">Share link</button> <button data-g="1">Guest links</button> ${!w.published&&!w.locked?'<button data-p="1">Publish</button> ':''}<a href="invite.html?w=${id}" target="_blank">View</a>`;
+    c.onclick=e=>{const d=e.target.dataset;if(d.e)editor(id,w);if(d.s)shareModal([{id,w}]);if(d.g)guests(id,w);
+      if(d.p)updateDoc(doc(db,'weddings',id),{published:true}).then(()=>{toast('Published');weddings()}).catch(er=>toast('Error: '+er.code))};
     el.append(c)});
   const b=document.createElement('button');b.textContent='+ New invitation';b.onclick=()=>editor(null,null);el.append(b)}
 let LIB=null,CT={};
 async function lib(){if(!LIB){LIB={};try{(await getDocs(collection(db,'music'))).forEach(m=>{if(m.data().active!==false)LIB[m.id]=m.data()})}catch(e){}}return LIB}
-async function up(file){const r=sref(storage,`users/${user.uid}/${Date.now()}_${file.name.replace(/[^\w.]/g,'_')}`);await uploadBytes(r,file);return getDownloadURL(r)}
+async function up(file,uid){const r=sref(storage,`users/${uid||user.uid}/${Date.now()}_${file.name.replace(/[^\w.]/g,'_')}`);await uploadBytes(r,file);return getDownloadURL(r)}
 const SEC=[['Card order · कार्ड का क्रम',['first']],
 ['Groom side · वर पक्ष',['groom','groomRel','groomMother','groomFather','groomAddr','groomDada','groomDadi','groomNana','groomNani']],
 ['Bride side · वधू पक्ष',['bride','brideRel','brideMother','brideFather','brideAddr','brideDada','brideDadi','brideNana','brideNani']],
@@ -610,52 +613,78 @@ function fld([k,l,t],f){const v=esc(f[k]);
   if(t==='r'){const L=k.startsWith('groom')?GR:BR,cur=f[k]||'';return`<div class="fl"><label>${l}</label><select id="f_${k}"><option value="">— Select / चुनें —</option>${L.map(o=>`<option ${o===cur?'selected':''}>${o}</option>`).join('')}${cur&&!L.includes(cur)?`<option selected>${esc(cur)}</option>`:''}</select></div>`}
   if(t==='e')return`<div class="fl w"><label>${l}</label><div id="evr"></div><button type="button" id="eva" class="ob">+ Add event</button></div>`;
   return`<div class="fl${t==='t'?' w':''}"><label>${l}</label>${t==='t'?`<textarea id="f_${k}" rows="3">${v}</textarea>`:`<input id="f_${k}" ${t==='d'?'type="datetime-local"':''} value="${v}">`}</div>`}
-async function editor(id,w,preset){
-  if(!id&&!MYCARDS.length)return toast('Choose a card and send a request first. You can create an invitation after the admin activates it.');
-  const o=$('au');o.hidden=false;const f=w?.f||{},L=await lib(),fm=Object.fromEntries(FL.map(x=>[x[0],x]));
-  const sec=([ti,ks],n)=>`<fieldset class="sc"><h3>${ti}</h3><div class="g2">${n===0?`<div class="fl"><label>Card design</label><select id="ed" ${id?'disabled':''}>${MYCARDS.map(m=>`<option value="${m.id}" ${(w?.designId||preset)===m.id?'selected':''}>${esc(desName(m.id))}</option>`).join('')}</select></div><div class="fl"><label>Colour / रंग</label><select id="ep">${ACT.map(k=>`<option value="${k}" ${(w?.p??0)==k?'selected':''}>${PAL[k][0]}</option>`).join('')}</select></div>`:''}${ks.map(k=>fld(fm[k],f)).join('')}</div></fieldset>`;
-  o.innerHTML=`<div class="box ed"><div class="eh"><h2>${id?'Edit invitation':'New invitation'}</h2><div><button class="pb" id="es" style="width:auto;padding:10px 26px;margin:0">Save</button> <a href="#" id="ex" style="margin-left:12px">Close</a></div></div><div class="eb">${SEC.map(sec).join('')}<fieldset class="sc"><h3>Photo, video aur music</h3><div class="g2"><div class="fl w"><label>Couple photo link (or upload below)</label><input id="f_photo" value="${esc(f.photo)}"></div><div class="fl"><label>Photo upload (max 8 MB)</label><input type="file" id="up1" accept="image/*"></div><div class="fl"><label>Video upload (max 50 MB)</label><input type="file" id="up2" accept="video/*"></div><div class="fl"><label>Choose from music library (charged separately)</label><select id="em"><option value="">– None –</option>${Object.entries(L).map(([k,m])=>`<option value="${k}" ${f.musicId===k?'selected':''}>${esc(m.title)} – ₹${m.price||0}</option>`).join('')}</select></div><div class="fl"><label>Or your own music link</label><input id="f_musicUrl" value="${esc(f.musicUrl)}"></div></div></fieldset></div></div>`;
+const gidNew=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const baseUrl=()=>location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')+'invite.html';
+const afterSave=()=>{if(location.hash==='#admin')adminView();else if(location.hash==='#dashboard')weddings()};
+function shareModal(items){const o=$('au');o.hidden=false;const base=baseUrl();
+  o.innerHTML=`<div class="box" style="width:min(640px,100%)"><h2>Your invitation link${items.length>1?'s are':' is'} ready</h2><p class="msg">Share this link with your guests. To send each guest a link with their own name, use <b>Guest links</b>.</p><div id="sl"></div><p style="text-align:center"><a href="#" id="sx">Close</a></p></div>`;
+  items.forEach(it=>{const u=`${base}?w=${it.id}`,t=`नमस्ते, आपको हमारे विवाह का निमंत्रण है / You are invited to our wedding: ${u}`,r=document.createElement('div');r.className='card2';
+    r.innerHTML=`<b>${esc(desName(it.w.designId))}</b><br><input value="${esc(u)}" readonly style="width:100%;margin:6px 0"><br><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">WhatsApp</a> · <a href="mailto:?subject=${encodeURIComponent('Wedding invitation')}&body=${encodeURIComponent(t)}">Email</a> · <a target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent('Wedding invitation')}">Telegram</a> · <a href="#" data-c="1">Copy link</a> · <a target="_blank" rel="noopener" href="${esc(u)}">Open</a> · <a href="#" data-g="1">Guest links</a>`;
+    r.onclick=e=>{const a=e.target.dataset;if(a.c){e.preventDefault();navigator.clipboard.writeText(u);toast('Link copied')}if(a.g){e.preventDefault();guests(it.id,it.w)}};$('sl').append(r)});
+  $('sx').onclick=e=>{e.preventDefault();o.hidden=true}}
+async function editor(id,w,preset,owner,prefill){
+  const own=owner||{uid:user.uid,cards:MYCARDS},pre=Array.isArray(preset)?preset:preset?[preset]:[];
+  if(!id&&!own.cards.length)return toast(owner?'This customer has no active cards yet. Add a card first.':'Choose a card and send a request first. You can create an invitation after the admin activates it.');
+  const o=$('au');o.hidden=false;const f=w?.f||prefill||{},L=await lib(),fm=Object.fromEntries(FL.map(x=>[x[0],x]));
+  let exist=[];try{exist=(await getDocs(query(collection(db,'weddings'),where('ownerId','==',own.uid)))).docs.map(x=>({id:x.id,...x.data()}))}catch(e){}
+  const sibs=id&&w.groupId?exist.filter(x=>x.groupId===w.groupId&&x.id!==id):[];
+  const first=id?`<div class="fl"><label>Card design</label><input value="${esc(desName(w.designId))}" disabled></div><div class="fl"><label>Colour / रंग</label><select id="ep">${ACT.map(k=>`<option value="${k}" ${(w?.p??0)==k?'selected':''}>${PAL[k][0]}</option>`).join('')}</select></div>${sibs.length?`<div class="fl w"><label class="ck"><input type="checkbox" id="sib" checked> Apply these changes to the other ${sibs.length} card(s) of this wedding too</label></div>`:''}`
+    :`<div class="fl w"><label>Choose the cards to create. The same details are used for all of them. / कार्ड चुनें</label><div class="cks">${own.cards.map(m=>`<label class="ck"><input type="checkbox" class="cc" value="${m.id}" ${pre.includes(m.id)?'checked':''}> ${esc(desName(m.id))} <small>(${Math.max(0,(m.max||0)-(m.used||0))} invitations left)</small></label>`).join('')}</div><a href="#" id="sa">Select all cards</a></div>${exist.length?`<div class="fl w"><label>Copy details from an existing invitation (choose this first)</label><select id="cp"><option value="">— Start with an empty form —</option>${exist.map(x=>`<option value="${x.id}">${esc(x.f?.groom)} &amp; ${esc(x.f?.bride)} – ${esc(desName(x.designId))}</option>`).join('')}</select></div>`:''}`;
+  const sec=([ti,ks],n)=>`<fieldset class="sc"><h3>${ti}</h3><div class="g2">${n===0?first:''}${ks.map(k=>fld(fm[k],f)).join('')}</div></fieldset>`;
+  o.innerHTML=`<div class="box ed"><div class="eh"><h2>${id?'Edit invitation':'New invitation'}</h2><div><button class="pb" id="es" style="width:auto;padding:10px 26px;margin:0">Save</button> <a href="#" id="ex" style="margin-left:12px">Close</a></div></div><div class="eb">${SEC.map(sec).join('')}<fieldset class="sc"><h3>Photo, video and music</h3><div class="g2"><div class="fl w"><label>Couple photo link (or upload below)</label><input id="f_photo" value="${esc(f.photo)}"></div><div class="fl"><label>Photo upload (max 8 MB)</label><input type="file" id="up1" accept="image/*"></div><div class="fl"><label>Video upload (max 50 MB)</label><input type="file" id="up2" accept="video/*"></div><div class="fl"><label>Choose from music library (charged separately)</label><select id="em"><option value="">– None –</option>${Object.entries(L).map(([k,m])=>`<option value="${k}" ${f.musicId===k?'selected':''}>${esc(m.title)} – ₹${m.price||0}</option>`).join('')}</select></div><div class="fl"><label>Or your own music link</label><input id="f_musicUrl" value="${esc(f.musicUrl)}"></div></div></fieldset></div></div>`;
   $('ex').onclick=e=>{e.preventDefault();o.hidden=true};
+  if($('sa'))$('sa').onclick=e=>{e.preventDefault();o.querySelectorAll('.cc').forEach(c=>c.checked=true)};
+  if($('cp'))$('cp').onchange=()=>{const x=exist.find(e=>e.id===$('cp').value);if(x)editor(null,null,[...o.querySelectorAll('.cc:checked')].map(c=>c.value),owner,x.f)};
   const addEv=(d='',tx='')=>{const r=document.createElement('div');r.style.cssText='display:flex;gap:8px;margin:8px 0;flex-wrap:wrap';r.innerHTML=`<input type="date" value="${d}" style="width:170px"><input placeholder="Event (e.g. मटकोर)" value="${esc(tx)}" style="flex:1;min-width:180px"><button type="button" style="border:0;background:transparent;font-size:20px;cursor:pointer;color:var(--ink)">✕</button>`;r.querySelector('button').onclick=()=>r.remove();$('evr').append(r)};
   (f.events||'').split('\n').filter(Boolean).forEach(l=>{const[a,b]=l.split('|').map(s=>s.trim()),m=a.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);m?addEv(`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`,b||''):addEv('',(a+' '+(b||'')).trim())});
   if(!(f.events||'').trim())addEv();$('eva').onclick=()=>addEv();
-  if(!id){const sd=()=>{const d=ds.find(x=>did(x)===$('ed').value);if(d)$('ep').value=d.p};$('ed').onchange=sd;sd()}
-  $('es').onclick=async()=>{const bt=$('es');bt.disabled=true;bt.textContent='Saving…';
+  $('es').onclick=async()=>{const bt=$('es');let sel=[];
+    if(!id){sel=[...o.querySelectorAll('.cc:checked')].map(c=>c.value);if(!sel.length)return toast('Select at least one card')}
+    bt.disabled=true;bt.textContent='Saving…';
     try{const nf={...f};FL.forEach(([k,,t])=>{if(t!=='e')nf[k]=$('f_'+k).value.trim()});
       nf.events=[...$('evr').children].map(r=>{const[di,te]=r.querySelectorAll('input'),tx=te.value.trim();if(!tx)return'';if(!di.value)return tx;const[y,m,d]=di.value.split('-');return`${d}/${m}/${y} (${DN[new Date(+y,+m-1,+d).getDay()]}) | ${tx}`}).filter(Boolean).join('\n');
       nf.video=f.video||'';nf.musicId=f.musicId||'';
       const mi=$('em').value;if(mi){nf.musicId=mi;nf.musicUrl=L[mi].url}else if(nf.musicUrl!==(f.musicUrl||''))nf.musicId='';
-      const p1=$('up1').files[0],p2=$('up2').files[0];if(p1)nf.photo=await up(p1);if(p2)nf.video=await up(p2);
-      const data={ownerId:user.uid,designId:id?w.designId:$('ed').value,p:+$('ep').value,f:nf,updatedAt:serverTimestamp()};
-      if(id)await updateDoc(doc(db,'weddings',id),data);else await addDoc(collection(db,'weddings'),{...data,published:false,createdAt:serverTimestamp()});
-      o.hidden=true;toast('Saved');weddings()}catch(er){toast('Error: '+(er.code||er.message));bt.disabled=false;bt.textContent='Save'}}}
+      const p1=$('up1').files[0],p2=$('up2').files[0];if(p1)nf.photo=await up(p1,own.uid);if(p2)nf.video=await up(p2,own.uid);
+      if(id){await updateDoc(doc(db,'weddings',id),{f:nf,p:+$('ep').value,updatedAt:serverTimestamp()});
+        const all=$('sib')&&$('sib').checked;if(all)for(const s of sibs)await updateDoc(doc(db,'weddings',s.id),{f:nf,updatedAt:serverTimestamp()});
+        o.hidden=true;toast(all?'Saved on all cards of this wedding':'Saved');afterSave()}
+      else{const gid=gidNew(),made=[];
+        for(const cid of sel){const d={ownerId:own.uid,designId:cid,p:mkD(+cid.slice(1)).p,f:nf,groupId:gid,published:true,locked:false,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};const r=await addDoc(collection(db,'weddings'),d);made.push({id:r.id,w:d})}
+        afterSave();shareModal(made)}}
+    catch(er){toast('Error: '+(er.code||er.message));bt.disabled=false;bt.textContent='Save'}}}
+
 async function guests(wid,w){const o=$('au');o.hidden=false;
-  const s=await getDocs(collection(db,'weddings',wid,'guests'));
-  const base=location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')+'invite.html';
-  o.innerHTML=`<div class="box" style="width:min(640px,100%)"><h2>Guest links</h2><p class="msg">${(()=>{const m=MYCARDS.find(c=>c.id===w.designId)||{max:act?.maxSends||0,used:act?.used||0};return`Invitations left for this card: <b>${Math.max(0,(m.max||0)-(m.used||0))}</b> of ${m.max||0}`})()}</p><input id="gn" placeholder="Guest name (e.g. Sharma Family)"><select id="gt"><option>Individual</option><option>Couple</option><option>Family</option></select><button class="pb" id="ga">Create link</button><div id="gl"></div><p style="font-size:12px;color:var(--mut)">Opens = guests who opened the link. Share clicks = times a share button was pressed (this does not prove delivery).</p><p style="text-align:center"><a href="#" id="gx">Close</a></p></div>`;
+  const ownerUid=w.ownerId||user.uid,mine=ownerUid===user.uid;let mc=MYCARDS.find(c=>c.id===w.designId);
+  if(!mine){try{const sn=await getDoc(doc(db,'activations',ownerUid,'cards',w.designId));mc=sn.exists()?{id:w.designId,...sn.data()}:null}catch(e){mc=null}}
+  const s=await getDocs(collection(db,'weddings',wid,'guests')),base=baseUrl();
+  const qtxt=()=>{const legacy=mine&&(!mc||mc.legacy),m=legacy?{max:act?.maxSends||0,used:act?.used||0}:mc;return m?`Invitations left for this card: <b>${Math.max(0,(m.max||0)-(m.used||0))}</b> of ${m.max||0}`:'No limit applies (admin)'};
+  o.innerHTML=`<div class="box" style="width:min(640px,100%)"><h2>Guest links</h2><p class="msg">${qtxt()}</p><input id="gn" placeholder="Guest name (e.g. Sharma Family)"><select id="gt"><option>Individual</option><option>Couple</option><option>Family</option></select><button class="pb" id="ga">Create link</button><p class="msg" style="margin-top:14px">Or add several guests at once, one name per line:</p><textarea id="gm" rows="4" placeholder="Sharma Family&#10;Verma Family&#10;Singh Family"></textarea><button class="pb" id="gma">Create links for all names</button><div id="gl"></div><p style="font-size:12px;color:var(--mut)">Opens = guests who opened the link. Share clicks = times a share button was pressed (this does not prove delivery).</p><p style="text-align:center"><a href="#" id="gx">Close</a></p></div>`;
   s.forEach(g=>{const d=g.data(),u=`${base}?w=${wid}&g=${g.id}`,t=`नमस्ते ${d.name}, आपको हमारे विवाह का निमंत्रण है / You are invited to our wedding: ${u}`,r=document.createElement('div');r.className='card2';
-    r.innerHTML=`<b>${esc(d.name)}</b> (${d.type}) · Opens: ${d.opens||0} · Share clicks: ${d.shareClicks||0}<br><a data-s="1" target="_blank" href="https://wa.me/?text=${encodeURIComponent(t)}">WhatsApp</a> · <a data-s="1" href="mailto:?subject=${encodeURIComponent('Shaadi ka nimantran')}&body=${encodeURIComponent(t)}">Email</a> · <a data-s="1" target="_blank" href="https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent('Shaadi ka nimantran')}">Telegram</a> · <a href="#" data-c="1">Copy link</a>`;
+    r.innerHTML=`<b>${esc(d.name)}</b> (${d.type}) · Opens: ${d.opens||0} · Share clicks: ${d.shareClicks||0}<br><a data-s="1" target="_blank" href="https://wa.me/?text=${encodeURIComponent(t)}">WhatsApp</a> · <a data-s="1" href="mailto:?subject=${encodeURIComponent('Wedding invitation')}&body=${encodeURIComponent(t)}">Email</a> · <a data-s="1" target="_blank" href="https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent('Wedding invitation')}">Telegram</a> · <a href="#" data-c="1">Copy link</a>`;
     r.onclick=e=>{const a=e.target.dataset;if(a.s)updateDoc(doc(db,'weddings',wid,'guests',g.id),{shareClicks:(d.shareClicks||0)+1}).catch(()=>{});if(a.c){e.preventDefault();navigator.clipboard.writeText(u);toast('Link copied')}};
     $('gl').append(r)});
-  $('ga').onclick=async()=>{const n=$('gn').value.trim();if(!n)return;
-    const mc=MYCARDS.find(c=>c.id===w.designId),legacy=!mc||mc.legacy,lim=legacy?(act?.maxSends||0):mc.max||0,used=legacy?(act?.used||0):mc.used||0;
-    try{if(used>=lim)throw{message:'No invitations left for this card. Please contact us to add more.'};
-      const gr=doc(collection(db,'weddings',wid,'guests')),b=writeBatch(db);
-      b.set(gr,{name:n,type:$('gt').value,opens:0,shareClicks:0,createdAt:serverTimestamp()});
-      b.update(legacy?doc(db,'activations',user.uid):doc(db,'activations',user.uid,'cards',w.designId),{used:increment(1)});
-      await b.commit();if(legacy&&act)act.used=used+1;await loadMyCards();
-      if(!w.published)toast('The link will open once the admin publishes the invitation');guests(wid,w)}catch(er){toast(er.message||er.code)}};
+  const addOne=async(name,type)=>{const legacy=mine&&(!mc||mc.legacy);
+    if(mine){const lim=legacy?(act?.maxSends||0):mc.max||0,used=legacy?(act?.used||0):mc.used||0;if(used>=lim)throw{message:'No invitations left for this card. Please contact us to add more.'}}
+    const b=writeBatch(db);b.set(doc(collection(db,'weddings',wid,'guests')),{name,type,opens:0,shareClicks:0,createdAt:serverTimestamp()});
+    if(legacy)b.update(doc(db,'activations',ownerUid),{used:increment(1)});else if(mc)b.update(doc(db,'activations',ownerUid,'cards',w.designId),{used:increment(1)});
+    await b.commit();if(legacy){if(act)act.used=(act.used||0)+1}else if(mc)mc.used=(mc.used||0)+1};
+  $('ga').onclick=async()=>{const n=$('gn').value.trim();if(!n)return;try{await addOne(n,$('gt').value);if(mine)await loadMyCards();guests(wid,w)}catch(er){toast(er.message||er.code)}};
+  $('gma').onclick=async()=>{const names=$('gm').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,100);if(!names.length)return;let n=0;
+    try{for(const nm of names){await addOne(nm,'Family');n++}}catch(er){toast((n?n+' link(s) created. ':'')+(er.message||er.code))}
+    if(mine)await loadMyCards();guests(wid,w)};
   $('gx').onclick=e=>{e.preventDefault();o.hidden=true}}
-async function tabWd(){const s=await getDocs(collection(db,'weddings'));const el=$('av');el.innerHTML=s.size?'':'No invitations.';
+
+async function tabWd(){const [s,us]=await Promise.all([getDocs(collection(db,'weddings')),getDocs(collection(db,'users'))]);const um={};us.forEach(x=>um[x.id]=x.data().name);const el=$('av');el.innerHTML=s.size?'':'No invitations.';
   s.forEach(x=>{const w=x.data(),c=document.createElement('div');c.className='card2';
-    c.innerHTML=`<b>${esc(w.f?.groom)} &amp; ${esc(w.f?.bride)}</b> · card ${esc(codeOf(w.designId))} · ${w.published?'Live':w.publishRequested?'⏳ Publish request':'Draft'}<br><a href="invite.html?w=${x.id}" target="_blank">Preview</a> · <a href="invite.html?w=${x.id}&print=1" target="_blank">PDF download</a> · <label><input type="checkbox" ${w.published?'checked':''}> Published</label>`;
-    c.querySelector('input').onchange=async e=>{try{{const f=w.f||{};
-      if(e.target.checked){if(!(f.groom&&f.bride&&f.date&&f.venue))throw{message:'Groom, bride, date and venue are required'};
-        const a=await getDoc(doc(db,'activations',w.ownerId)),ad=a.data()||{};
-        if(!a.exists()||ad.blocked||!(ad.cards||[]).includes(w.designId))throw{message:'This customer is not allowed this card, or the account is blocked'}}
-      await updateDoc(doc(db,'weddings',x.id),{published:e.target.checked,publishRequested:false})}
-      toast(e.target.checked?'Published':'Unpublished')}catch(er){e.target.checked=!e.target.checked;toast(er.message||er.code)}};
+    c.innerHTML=`<b>${esc(w.f?.groom)} &amp; ${esc(w.f?.bride)}</b> · ${esc(desName(w.designId))} · ${w.published?'<span class="ok">Live</span>':w.locked?'<span class="wn">Unpublished</span>':'Draft'}<br>Customer: ${esc(um[w.ownerId]||w.ownerId)}<br><button data-e="1">Edit details</button> <button data-s="1">Share link</button> <button data-g="1">Guest links</button> · <a href="invite.html?w=${x.id}" target="_blank">Preview</a> · <a href="invite.html?w=${x.id}&print=1" target="_blank">PDF download</a> · <label><input type="checkbox" ${w.published?'checked':''}> Published</label>`;
+    c.onclick=e=>{const d=e.target.dataset;if(d.e)editor(x.id,w,null,{uid:w.ownerId,cards:[]});if(d.s)shareModal([{id:x.id,w}]);if(d.g)guests(x.id,w)};
+    c.querySelector('input').onchange=async e=>{try{const f=w.f||{};
+      if(e.target.checked&&!(f.groom&&f.bride&&f.date&&f.venue))throw{message:'Groom, bride, date and venue are required'};
+      await updateDoc(doc(db,'weddings',x.id),{published:e.target.checked,locked:!e.target.checked,publishRequested:false});w.published=e.target.checked;
+      toast(e.target.checked?'Published':'Unpublished (the customer cannot republish)')}catch(er){e.target.checked=!e.target.checked;toast(er.message||er.code)}};
     el.append(c)})}
+
 async function tabSt(){const s=await getDoc(doc(db,'settings','contact'));const d=s.exists()?s.data():{};const el=$('av');
   el.innerHTML=[['phone','Call number'],['whatsapp','WhatsApp number'],['email','Email'],['upi','UPI ID (payment ke liye)']].map(([k,l])=>`<label>${l}</label><br><input id="s_${k}" value="${esc(d[k])}" style="width:min(340px,100%)"><br>`).join('')+'<br><button id="ss">Save</button>';
   $('ss').onclick=async()=>{try{await setDoc(doc(db,'settings','contact'),{phone:$('s_phone').value.trim(),whatsapp:$('s_whatsapp').value.trim(),email:$('s_email').value.trim(),upi:$('s_upi').value.trim()});toast('Saved')}catch(er){toast('Error: '+er.code)}}}
