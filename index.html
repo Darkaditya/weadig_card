@@ -212,6 +212,8 @@ figcaption span{display:block}.cd{font-size:11px;letter-spacing:.02em}
 h1 .ob{font:500 13px 'Poppins',sans-serif;padding:7px 14px;vertical-align:middle;margin-left:10px;border-radius:8px}
 .addc select{max-width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--ln);background:#fff}
 .ck{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px;color:var(--ink)}.ck input{width:auto!important;margin:0!important}.cks{max-height:210px;overflow:auto;border:1px solid var(--ln);border-radius:8px;padding:6px 12px;background:#fff}.ck small{color:var(--mut)}
+.gr2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.gr2 input{flex:1;width:auto;min-width:180px;margin:0}.gr2 select{width:auto;margin:0}.shb{font-size:14px}
+.gr2 button.mk{background:var(--bt);color:#fff;border:0;border-radius:8px;padding:11px 18px;font:500 14px 'Poppins',sans-serif;cursor:pointer}
 </style></head><body>
 
 
@@ -616,11 +618,33 @@ function fld([k,l,t],f){const v=esc(f[k]);
 const gidNew=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const baseUrl=()=>location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')+'invite.html';
 const afterSave=()=>{if(location.hash==='#admin')adminView();else if(location.hash==='#dashboard')weddings()};
+async function createGuestLink(wid,w,name,type){
+  const ownerUid=w.ownerId||user.uid,mine=ownerUid===user.uid;let mc=MYCARDS.find(c=>c.id===w.designId);
+  if(!mine){try{const sn=await getDoc(doc(db,'activations',ownerUid,'cards',w.designId));mc=sn.exists()?{id:w.designId,...sn.data()}:null}catch(e){mc=null}}
+  const legacy=mine&&(!mc||mc.legacy);
+  if(mine){const lim=legacy?(act?.maxSends||0):mc.max||0,used=legacy?(act?.used||0):mc.used||0;if(used>=lim)throw{message:'No invitations left for this card. Please contact us to add more.'}}
+  const gr=doc(collection(db,'weddings',wid,'guests')),b=writeBatch(db);
+  b.set(gr,{name,type,opens:0,shareClicks:0,createdAt:serverTimestamp()});
+  if(legacy)b.update(doc(db,'activations',ownerUid),{used:increment(1)});else if(mc)b.update(doc(db,'activations',ownerUid,'cards',w.designId),{used:increment(1)});
+  await b.commit();if(legacy){if(act)act.used=(act.used||0)+1}if(mine)await loadMyCards();
+  return gr.id}
 function shareModal(items){const o=$('au');o.hidden=false;const base=baseUrl();
-  o.innerHTML=`<div class="box" style="width:min(640px,100%)"><h2>Your invitation link${items.length>1?'s are':' is'} ready</h2><p class="msg">Share this link with your guests. To send each guest a link with their own name, use <b>Guest links</b>.</p><div id="sl"></div><p style="text-align:center"><a href="#" id="sx">Close</a></p></div>`;
-  items.forEach(it=>{const u=`${base}?w=${it.id}`,t=`नमस्ते, आपको हमारे विवाह का निमंत्रण है / You are invited to our wedding: ${u}`,r=document.createElement('div');r.className='card2';
-    r.innerHTML=`<b>${esc(desName(it.w.designId))}</b><br><input value="${esc(u)}" readonly style="width:100%;margin:6px 0"><br><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">WhatsApp</a> · <a href="mailto:?subject=${encodeURIComponent('Wedding invitation')}&body=${encodeURIComponent(t)}">Email</a> · <a target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent('Wedding invitation')}">Telegram</a> · <a href="#" data-c="1">Copy link</a> · <a target="_blank" rel="noopener" href="${esc(u)}">Open</a> · <a href="#" data-g="1">Guest links</a>`;
-    r.onclick=e=>{const a=e.target.dataset;if(a.c){e.preventDefault();navigator.clipboard.writeText(u);toast('Link copied')}if(a.g){e.preventDefault();guests(it.id,it.w)}};$('sl').append(r)});
+  o.innerHTML=`<div class="box" style="width:min(680px,100%)"><h2>Your invitation${items.length>1?'s are':' is'} ready</h2><p class="msg">Every guest gets a personal link with their own name printed on the card. Type the guest's name and press Create link. A link cannot be created without a name.</p><div id="sl"></div><p style="text-align:center"><a href="#" id="sx">Close</a></p></div>`;
+  items.forEach(it=>{const gen=`${base}?w=${it.id}`,r=document.createElement('div');r.className='card2';let cur={gid:null,name:''};
+    r.innerHTML=`<b>${esc(desName(it.w.designId))}</b><p class="msg lq"></p><label class="msg">Guest name, printed on the card / अतिथि का नाम</label><div class="gr2"><input class="gname" placeholder="e.g. Sharma Family / शर्मा परिवार"><select class="gtype"><option>Individual</option><option>Couple</option><option>Family</option></select><button class="mk">Create link</button></div><input class="lnk" readonly value="" placeholder="The personal link appears here after you press Create link" style="width:100%;margin:8px 0"><div class="shb"><a href="#" data-k="wa">WhatsApp</a> · <a href="#" data-k="em">Email</a> · <a href="#" data-k="tg">Telegram</a> · <a href="#" data-k="cp">Copy link</a> · <a href="#" data-k="op">Open</a> · <a href="#" data-g="1">All guest links</a></div>`;
+    const lq=()=>{const mine=(it.w.ownerId||user.uid)===user.uid,m=mine?MYCARDS.find(c=>c.id===it.w.designId):null;r.querySelector('.lq').innerHTML=m?`Invitations left for this card: <b>${Math.max(0,(m.max||0)-(m.used||0))}</b> of ${m.max||0}`:''};lq();
+    r.querySelector('.mk').onclick=async()=>{const nm=r.querySelector('.gname').value.trim();if(!nm)return toast('Type the guest name first. A link cannot be created without a name.');
+      const bt=r.querySelector('.mk');bt.disabled=true;
+      try{const gid=await createGuestLink(it.id,it.w,nm,r.querySelector('.gtype').value);cur={gid,name:nm};r.querySelector('.lnk').value=`${gen}&g=${gid}`;r.querySelector('.gname').value='';toast('Link created for '+nm);lq()}catch(er){toast(er.message||er.code)}bt.disabled=false};
+    r.onclick=e=>{const d=e.target.dataset;if(d.g){e.preventDefault();guests(it.id,it.w);return}if(!d.k)return;e.preventDefault();
+      const u=r.querySelector('.lnk').value;if(!u)return toast('Type the guest name and press Create link first');const t=`नमस्ते${cur.name?' '+cur.name:''}, आपको हमारे विवाह का निमंत्रण है / You are invited to our wedding: ${u}`;
+      if(d.k==='cp'){navigator.clipboard.writeText(u);toast('Link copied');return}
+      if(d.k==='op'){window.open(u,'_blank','noopener');return}
+      if(d.k==='wa')window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener');
+      else if(d.k==='tg')window.open('https://t.me/share/url?url='+encodeURIComponent(u)+'&text='+encodeURIComponent('Wedding invitation'),'_blank','noopener');
+      else location.href='mailto:?subject='+encodeURIComponent('Wedding invitation')+'&body='+encodeURIComponent(t);
+      if(cur.gid)updateDoc(doc(db,'weddings',it.id,'guests',cur.gid),{shareClicks:increment(1)}).catch(()=>{})};
+    $('sl').append(r)});
   $('sx').onclick=e=>{e.preventDefault();o.hidden=true}}
 async function editor(id,w,preset,owner,prefill){
   const own=owner||{uid:user.uid,cards:MYCARDS},pre=Array.isArray(preset)?preset:preset?[preset]:[];
@@ -659,7 +683,7 @@ async function guests(wid,w){const o=$('au');o.hidden=false;
   if(!mine){try{const sn=await getDoc(doc(db,'activations',ownerUid,'cards',w.designId));mc=sn.exists()?{id:w.designId,...sn.data()}:null}catch(e){mc=null}}
   const s=await getDocs(collection(db,'weddings',wid,'guests')),base=baseUrl();
   const qtxt=()=>{const legacy=mine&&(!mc||mc.legacy),m=legacy?{max:act?.maxSends||0,used:act?.used||0}:mc;return m?`Invitations left for this card: <b>${Math.max(0,(m.max||0)-(m.used||0))}</b> of ${m.max||0}`:'No limit applies (admin)'};
-  o.innerHTML=`<div class="box" style="width:min(640px,100%)"><h2>Guest links</h2><p class="msg">${qtxt()}</p><input id="gn" placeholder="Guest name (e.g. Sharma Family)"><select id="gt"><option>Individual</option><option>Couple</option><option>Family</option></select><button class="pb" id="ga">Create link</button><p class="msg" style="margin-top:14px">Or add several guests at once, one name per line:</p><textarea id="gm" rows="4" placeholder="Sharma Family&#10;Verma Family&#10;Singh Family"></textarea><button class="pb" id="gma">Create links for all names</button><div id="gl"></div><p style="font-size:12px;color:var(--mut)">Opens = guests who opened the link. Share clicks = times a share button was pressed (this does not prove delivery).</p><p style="text-align:center"><a href="#" id="gx">Close</a></p></div>`;
+  o.innerHTML=`<div class="box" style="width:min(640px,100%)"><h2>Guest links</h2><p class="msg">${qtxt()}</p><input id="gn" placeholder="Guest name, printed on the card (e.g. Sharma Family)"><select id="gt"><option>Individual</option><option>Couple</option><option>Family</option></select><button class="pb" id="ga">Create link</button><p class="msg" style="margin-top:14px">Or add several guests at once, one name per line:</p><textarea id="gm" rows="4" placeholder="Sharma Family&#10;Verma Family&#10;Singh Family"></textarea><button class="pb" id="gma">Create links for all names</button><div id="gl"></div><p style="font-size:12px;color:var(--mut)">Opens = guests who opened the link. Share clicks = times a share button was pressed (this does not prove delivery).</p><p style="text-align:center"><a href="#" id="gx">Close</a></p></div>`;
   s.forEach(g=>{const d=g.data(),u=`${base}?w=${wid}&g=${g.id}`,t=`नमस्ते ${d.name}, आपको हमारे विवाह का निमंत्रण है / You are invited to our wedding: ${u}`,r=document.createElement('div');r.className='card2';
     r.innerHTML=`<b>${esc(d.name)}</b> (${d.type}) · Opens: ${d.opens||0} · Share clicks: ${d.shareClicks||0}<br><a data-s="1" target="_blank" href="https://wa.me/?text=${encodeURIComponent(t)}">WhatsApp</a> · <a data-s="1" href="mailto:?subject=${encodeURIComponent('Wedding invitation')}&body=${encodeURIComponent(t)}">Email</a> · <a data-s="1" target="_blank" href="https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent('Wedding invitation')}">Telegram</a> · <a href="#" data-c="1">Copy link</a>`;
     r.onclick=e=>{const a=e.target.dataset;if(a.s)updateDoc(doc(db,'weddings',wid,'guests',g.id),{shareClicks:(d.shareClicks||0)+1}).catch(()=>{});if(a.c){e.preventDefault();navigator.clipboard.writeText(u);toast('Link copied')}};
